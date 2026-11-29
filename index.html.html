@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Nutri-Score 2026</title>
+    <style>
+        :root {
+            --color-a: #038141; --color-b: #85BB2F; --color-c: #FECB02;
+            --color-d: #EE8100; --color-e: #E63E11;
+        }
+        body { font-family: system-ui, -apple-system, sans-serif; background: #f3f4f6; color: #1e293b; margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .contenedor { background: #ffffff; max-width: 480px; width: 100%; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); padding: 24px; }
+        h1 { margin: 0 0 15px 0; font-size: 1.4rem; text-align: center; color: #0f172a; }
+        .logo-wrapper { display: flex; justify-content: center; margin-bottom: 20px; }
+        .logo-wrapper img { max-width: 230px; height: auto; transition: transform 0.25s ease; }
+
+        /* Etiqueta Nutricional Azul */
+        .etiqueta-nutricional { background: linear-gradient(180deg, #749bc8 0%, #5379ac 100%); padding: 12px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+        .etiqueta-cabecera { text-align: center; color: white; margin-bottom: 10px; }
+        .etiqueta-cabecera h2 { margin: 0; font-size: 1.1rem; letter-spacing: 0.5px; }
+        .etiqueta-cabecera span { font-size: 0.85rem; font-weight: 600; }
+        .etiqueta-cuerpo { background-color: #e3e8f0; border-radius: 4px; padding: 6px 14px; }
+        .fila-tabla { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 2px solid #6b91c1; font-size: 0.92rem; }
+        .fila-tabla:last-child { border-bottom: none; }
+        .fila-sub { padding-top: 2px; border-bottom: 2px solid #6b91c1; }
+        .fila-sin-borde { border-bottom: none; padding-bottom: 2px; }
+        .sangria { padding-left: 14px; }
+        .negrita { font-weight: 700; }
+	        .caja-input { display: flex; align-items: center; gap: 4px; }
+        .caja-input input { width: 72px; padding: 5px 6px; border: 1.5px solid #94a3b8; border-radius: 4px; text-align: right; font-size: 0.9rem; font-weight: 600; }
+        .caja-input input:focus { outline: none; border-color: #2563eb; }
+        .unidad { font-size: 0.8rem; font-weight: 700; color: #334155; width: 28px; }
+
+        .extra-nutriscore { margin-top: 12px; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #cbd5e1; }
+        .extra-titulo { font-size: 0.78rem; font-weight: 700; color: #475569; margin-bottom: 8px; text-transform: uppercase; }
+        .fila-extra { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.88rem; }
+
+        .botones { display: flex; gap: 10px; margin-top: 16px; }
+        button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; }
+        .btn-calcular { background: #0284c7; color: white; }
+        .btn-calcular:hover { background: #0369a1; }
+        .btn-limpiar { background: #e2e8f0; color: #475569; flex: 0.4; }
+
+        /* Tarjeta de Desglose */
+        .tarjeta-resultado { margin-top: 22px; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; display: none; background: #ffffff; }
+        .cabecera-score { background: #fdf8f3; padding: 16px; text-align: center; border-bottom: 1px solid #f1f5f9; }
+        .cabecera-score span { font-size: 0.75rem; font-weight: 700; color: #64748b; letter-spacing: 1px; text-transform: uppercase; }
+        .numero-score { font-size: 2.2rem; font-weight: 900; margin-top: 2px; color: var(--color-a); }
+        
+        .cuerpo-desglose { padding: 18px; }
+        .cuerpo-desglose h3 { margin: 0 0 14px 0; font-size: 1rem; color: #0f172a; }
+        .bloque-puntos { margin-bottom: 16px; }
+        .titulo-bloque { display: flex; justify-content: space-between; font-weight: 700; font-size: 0.92rem; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid #e2e8f0; }
+        .texto-negativo { color: #dc2626; }
+        .texto-positivo { color: #d97706; }
+        .linea-item { display: flex; justify-content: space-between; font-size: 0.88rem; color: #475569; padding: 4px 0; }
+        
+        .caja-formula { background: #fdf8f3; padding: 12px 14px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+        .caja-formula span { font-weight: 700; font-size: 0.9rem; color: #1e293b; }
+        .pildora-ecuacion { background: #ffffff; border: 1px solid #cbd5e1; padding: 4px 12px; border-radius: 6px; font-family: monospace; font-weight: 700; font-size: 0.95rem; color: #0f172a; }
+    </style>
+</head>
+<body>
+
+<div class="contenedor">
+    <h1>Calculadora Nutri-Score 2026</h1>
+
+    <div class="logo-wrapper">
+        <img id="imagen-nutriscore" src="N.png" alt="Nutri-Score">
+    </div>
+
+    <form id="form-nutriscore" onsubmit="calcularNutriScore(event)">
+        <div class="etiqueta-nutricional">
+            <div class="etiqueta-cabecera">
+                <h2>INFORMACIÓN NUTRICIONAL</h2>
+                <span>por 100g/100ml</span>
+            </div>
+            <div class="etiqueta-cuerpo">
+                <div class="fila-tabla">
+                    <span class="negrita">Valor energético</span>
+                    <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
+                        <div class="caja-input">
+                            <input type="number" id="energia" step="any" min="0" required placeholder="0" oninput="sincronizarEnergia('kj')">
+                            <span class="unidad">kJ</span>
+                        </div>
+                        <div class="caja-input">
+                            <input type="number" id="energia-kcal" step="any" min="0" required placeholder="0" oninput="sincronizarEnergia('kcal')">
+                            <span class="unidad">kcal</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="fila-tabla fila-sin-borde">
+                    <span class="negrita">Grasas</span>
+                    <div class="caja-input">
+                        <input type="number" id="grasas-totales" step="any" min="0" placeholder="0">
+                        <span class="unidad">g</span>
+                    </div>
+                </div>
+                <div class="fila-tabla fila-sub">
+                    <span>de las cuales:<br><span class="sangria">• Saturadas</span></span>
+                    <div class="caja-input">
+                        <input type="number" id="grasas-sat" step="any" min="0" required placeholder="0">
+                        <span class="unidad">g</span>
+                    </div>
+                </div>
+                <div class="fila-tabla fila-sin-borde">
+                    <span class="negrita">Hidratos de carbono</span>
+                    <div class="caja-input">
+                        <input type="number" id="hidratos" step="any" min="0" placeholder="0">
+                        <span class="unidad">g</span>
+                    </div>
+                </div>
+                <div class="fila-tabla fila-sub">
+                    <span>de los cuales:<br><span class="sangria">• Azúcares</span></span>
+                    <div class="caja-input">
+                        <input type="number" id="azucares" step="any" min="0" required placeholder="0">
+                        <span class="unidad">g</span>
+                    </div>
+                </div>
+                <div class="fila-tabla">
+                    <span class="negrita">Proteínas *</span>
+                    <div class="caja-input">
+                        <input type="number" id="proteinas" step="any" min="0" required placeholder="0">
+                        <span class="unidad">g</span>
+                    </div>
+                </div>
+                <div class="fila-tabla">
+                    <span class="negrita">Sal</span>
+                    <div class="caja-input">
+                        <input type="number" id="sal" step="any" min="0" required placeholder="0">
+                        <span class="unidad">g</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="extra-nutriscore">
+            <div class="extra-titulo">Datos adicionales obligatorios</div>
+            <div class="fila-extra">
+                <label for="fibra">Fibra alimentaria</label>
+                <div class="caja-input">
+                    <input type="number" id="fibra" step="any" min="0" required value="0">
+                    <span class="unidad">g</span>
+                </div>
+            </div>
+            <div class="fila-extra" style="margin-bottom:0;">
+                <label for="fvl">Frutas, verduras y legumbres</label>
+                <div class="caja-input">
+                    <input type="number" id="fvl" step="any" min="0" max="100" required value="0">
+                    <span class="unidad">%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="botones">
+            <button type="submit" class="btn-calcular">Calcular Nutri-Score</button>
+            <button type="button" class="btn-limpiar" onclick="limpiarFormulario()">Limpiar</button>
+        </div>
+    </form>
+
+    <div class="tarjeta-resultado" id="panel-desglose">
+        <div class="cabecera-score">
+            <span>PUNTUACIÓN</span>
+            <div class="numero-score" id="score-grande">0</div>
+        </div>
+        <div class="cuerpo-desglose">
+            <h3>Desglose de Puntuación</h3>
+            <div class="bloque-puntos">
+                <div class="titulo-bloque texto-negativo">
+                    <span>Puntos Negativos (N)</span>
+                    <span id="total-n">0 pts</span>
+                </div>
+                <div class="linea-item"><span>Valor energético</span><span id="pt-energia">0</span></div>
+                <div class="linea-item"><span>Azúcares</span><span id="pt-azucar">0</span></div>
+                <div class="linea-item"><span>Grasas saturadas</span><span id="pt-sat">0</span></div>
+                <div class="linea-item"><span>Sal</span><span id="pt-sal">0</span></div>
+            </div>
+            <div class="bloque-puntos">
+                <div class="titulo-bloque texto-positivo">
+                    <span>Puntos Positivos (P)</span>
+                    <span id="total-p">0 pts</span>
+                </div>
+                <div class="linea-item"><span>Proteínas <small id="nota-prot" style="color:#b45309;"></small></span><span id="pt-prot">0</span></div>
+                <div class="linea-item"><span>Fibra alimentaria</span><span id="pt-fibra">0</span></div>
+                <div class="linea-item"><span>Frutas, Verduras, Legumbres</span><span id="pt-fvl">0</span></div>
+            </div>
+            <div class="caja-formula">
+                <span>Fórmula (N - P)</span>
+                <div class="pildora-ecuacion" id="ecuacion-final">0 - 0 = 0</div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    function sincronizarEnergia(origen) {
+        const inputKj = document.getElementById('energia');
+        const inputKcal = document.getElementById('energia-kcal');
+        if (origen === 'kj') {
+            const kj = parseFloat(inputKj.value);
+            inputKcal.value = isNaN(kj) ? '' : Math.round(kj / 4.184);
+        } else {
+            const kcal = parseFloat(inputKcal.value);
+            inputKj.value = isNaN(kcal) ? '' : Math.round(kcal * 4.184);
+        }
+    }
+
+    function obtenerPuntos(valor, umbrales) {
+        let puntos = 0;
+        for (let i = 0; i < umbrales.length; i++) {
+            if (valor > umbrales[i]) puntos++;
+            else break;
+        }
+        return puntos;
+    }
+
+    function calcularNutriScore(evento) {
+        evento.preventDefault();
+
+        const energia = parseFloat(document.getElementById('energia').value) || 0;
+        const grasasTot = parseFloat(document.getElementById('grasas-totales').value);
+        const grasasSat = parseFloat(document.getElementById('grasas-sat').value) || 0;
+        const hidratos = parseFloat(document.getElementById('hidratos').value);
+        const azucares = parseFloat(document.getElementById('azucares').value) || 0;
+        const sal = parseFloat(document.getElementById('sal').value) || 0;
+        const fibra = parseFloat(document.getElementById('fibra').value) || 0;
+        const proteinas = parseFloat(document.getElementById('proteinas').value) || 0;
+        const fvl = parseFloat(document.getElementById('fvl').value) || 0;
+
+        // SISTEMA ANTI-BURLAS (Validación física y nutricional)
+        if (!isNaN(grasasTot) && grasasSat > grasasTot) {
+            alert("¡Dato imposible! Las grasas saturadas (" + grasasSat + "g) no pueden superar a las grasas totales (" + grasasTot + "g).");
+            return;
+        }
+        if (!isNaN(hidratos) && azucares > hidratos) {
+            alert("¡Dato imposible! Los azúcares (" + azucares + "g) no pueden superar a los hidratos de carbono (" + hidratos + "g).");
+            return;
+        }
+        const sumaNutrientes = (isNaN(grasasTot) ? grasasSat : grasasTot) + (isNaN(hidratos) ? azucares : hidratos) + proteinas + fibra + sal;
+        if (sumaNutrientes > 100.5) {
+            alert("¡Dato imposible! La suma de nutrientes supera los 100g en una porción de 100g.");
+            return;
+        }
+
+        const umbralesEnergia = new Array(335, 670, 1005, 1340, 1675, 2010, 2345, 2680, 3015, 3350);
+        const umbralesSaturadas = new Array(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        const umbralesAzucares = new Array(3.4, 6.8, 10, 14, 17, 20, 24, 27, 31, 34, 37, 41, 44, 48, 51);
+        const umbralesSal = new Array(0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6, 2.8, 3.0, 3.2, 3.4, 3.6, 3.8, 4.0);
+        const umbralesFibra = new Array(3.0, 4.1, 5.2, 6.3, 7.4);
+        const umbralesProteinas = new Array(2.4, 4.8, 7.2, 9.6, 12, 14, 17);
+
+        const pEne = obtenerPuntos(energia, umbralesEnergia);
+        const pSat = obtenerPuntos(grasasSat, umbralesSaturadas);
+        const pAzu = obtenerPuntos(azucares, umbralesAzucares);
+        const pSal = obtenerPuntos(sal, umbralesSal);
+        const puntosN = pEne + pSat + pAzu + pSal;
+
+        const pFib = obtenerPuntos(fibra, umbralesFibra);
+        const pPro = obtenerPuntos(proteinas, umbralesProteinas);
+        let pFvl = 0;
+        if (fvl > 80) pFvl = 5;
+        else if (fvl > 60) pFvl = 2;
+        else if (fvl > 40) pFvl = 1;
+
+        let pProAplicada = pPro;
+        let avisoProt = "";
+        if (puntosN >= 11 && pFvl < 5) {
+            pProAplicada = 0;
+            avisoProt = "(excluida por N ≥ 11)";
+        }
+
+        const puntosP = pFib + pFvl + pProAplicada;
+        const total = puntosN - puntosP;
+
+        const colores = { A: '#038141', B: '#85BB2F', C: '#FECB02', D: '#EE8100', E: '#E63E11' };
+        let letra = 'E';
+        if (total <= 0) letra = 'A';
+        else if (total <= 2) letra = 'B';
+        else if (total <= 10) letra = 'C';
+        else if (total <= 18) letra = 'D';
+
+        document.getElementById('imagen-nutriscore').src = letra + ".png";
+
+        const scoreEl = document.getElementById('score-grande');
+        scoreEl.textContent = total;
+        scoreEl.style.color = colores[letra];
+
+        document.getElementById('total-n').textContent = `${puntosN} pts`;
+        document.getElementById('pt-energia').textContent = pEne;
+        document.getElementById('pt-azucar').textContent = pAzu;
+        document.getElementById('pt-sat').textContent = pSat;
+        document.getElementById('pt-sal').textContent = pSal;
+
+        document.getElementById('total-p').textContent = `${puntosP} pts`;
+        document.getElementById('pt-prot').textContent = pProAplicada;
+        document.getElementById('nota-prot').textContent = avisoProt;
+        document.getElementById('pt-fibra').textContent = pFib;
+        document.getElementById('pt-fvl').textContent = pFvl;
+
+        document.getElementById('ecuacion-final').textContent = `${puntosN} - ${puntosP} = ${total}`;
+        document.getElementById('panel-desglose').style.display = 'block';
+    }
+
+    function limpiarFormulario() {
+        document.getElementById('form-nutriscore').reset();
+        document.getElementById('panel-desglose').style.display = 'none';
+        document.getElementById('imagen-nutriscore').src = "N.png";
+    }
+</script>
+</body>
+</html>
