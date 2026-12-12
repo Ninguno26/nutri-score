@@ -34,6 +34,7 @@
         .btn-escanear { width: 100%; background: #0f172a; color: #ffffff; padding: 11px 14px; border-radius: 8px; font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; border: none; transition: background 0.2s; }
         .btn-escanear:hover { background: #1e293b; }
         .estado-ocr { display: none; margin-top: 8px; padding: 8px 12px; border-radius: 6px; font-size: 0.84rem; font-weight: 600; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; text-align: center; }
+        .debug-ocr { display: none; margin-top: 6px; font-size: 0.75rem; color: #475569; background: #f1f5f9; padding: 8px; border-radius: 6px; border: 1px solid #cbd5e1; white-space: pre-wrap; max-height: 120px; overflow-y: auto; }
 
         .etiqueta-nutricional { background: linear-gradient(180deg, #749bc8 0%, #5379ac 100%); padding: 12px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
         .etiqueta-cabecera { text-align: center; color: white; margin-bottom: 10px; }
@@ -145,6 +146,10 @@
                 📷 Hacer foto a la tabla nutricional
             </button>
             <div class="estado-ocr" id="estado-ocr"></div>
+            <details id="detalles-ocr" style="display:none; margin-top:6px;">
+                <summary style="font-size:0.78rem; color:#475569; cursor:pointer; font-weight:600;">Ver texto detectado por la cámara</summary>
+                <div class="debug-ocr" id="debug-ocr" style="display:block;"></div>
+            </details>
         </div>
         <div class="etiqueta-nutricional" id="bloque-nutrientes">
             <div class="etiqueta-cabecera">
@@ -267,19 +272,61 @@
     </div>
 </div>
 <script>
+    function mejorarContrasteImagen(archivo) {
+        return new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                const maxDim = 1600;
+                let w = img.width;
+                let h = img.height;
+                if (w > maxDim || h > maxDim) {
+                    if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                    else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                }
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+
+                const imageData = ctx.getImageData(0, 0, w, h);
+                const data = imageData.data;
+                for (let i = 0; i < data.length; i += 4) {
+                    const gris = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                    const contraste = ((gris - 128) * 1.4) + 128;
+                    const finalVal = Math.max(0, Math.min(255, contraste));
+                    data[i] = data[i + 1] = data[i + 2] = finalVal;
+                }
+                ctx.putImageData(imageData, 0, 0);
+                resolve(canvas.toDataURL('image/jpeg', 0.92));
+            };
+            img.onerror = () => resolve(archivo);
+            img.src = URL.createObjectURL(archivo);
+        });
+    }
+
     async function procesarFotoTabla(evento) {
         const archivo = evento.target.files[0];
         if (!archivo) return;
 
         const estadoEl = document.getElementById('estado-ocr');
+        const detallesEl = document.getElementById('detalles-ocr');
+        const debugEl = document.getElementById('debug-ocr');
+
         estadoEl.style.display = 'block';
+        detallesEl.style.display = 'none';
         estadoEl.style.background = '#fef3c7';
         estadoEl.style.color = '#92400e';
         estadoEl.style.borderColor = '#fcd34d';
-        estadoEl.textContent = '⏳ Analizando tabla nutricional (0%)...';
+        estadoEl.textContent = '⏳ Mejorando imagen y preparando lectura...';
 
         try {
-            const resultado = await Tesseract.recognize(archivo, 'spa', {
+            if (typeof Tesseract === 'undefined') {
+                throw new Error('No se pudo cargar el motor OCR. Revisa tu conexión a internet.');
+            }
+
+            const imagenOptimizada = await mejorarContrasteImagen(archivo);
+            const resultado = await Tesseract.recognize(imagenOptimizada, 'spa', {
                 logger: m => {
                     if (m.status === 'recognizing text') {
                         const pct = Math.round(m.progress * 100);
@@ -289,71 +336,98 @@
             });
 
             const texto = resultado.data.text;
+            debugEl.textContent = texto.trim() || '(Sin texto legible)';
+            detallesEl.style.display = 'block';
+
             const rellenados = rellenarCamposDesdeTexto(texto);
 
             if (rellenados > 0) {
                 estadoEl.style.background = '#dcfce7';
                 estadoEl.style.color = '#166534';
                 estadoEl.style.borderColor = '#86efac';
-                estadoEl.textContent = '✅ Tabla leída. Rellena el % de frutas/verduras y revisa los datos.';
+                estadoEl.textContent = `✅ Tabla detectada (${rellenados} datos). Rellena el % de frutas/verduras y revisa.`;
             } else {
                 estadoEl.style.background = '#fee2e2';
                 estadoEl.style.color = '#991b1b';
                 estadoEl.style.borderColor = '#fca5a5';
-                estadoEl.textContent = '⚠️ No se detectó una tabla nutricional clara. Haz la foto más cerca y enfocada.';
+                estadoEl.textContent = '⚠️ No se reconocieron los números. Revisa "Ver texto detectado" o acerca más la cámara.';
             }
         } catch (error) {
             estadoEl.style.background = '#fee2e2';
             estadoEl.style.color = '#991b1b';
             estadoEl.style.borderColor = '#fca5a5';
-            estadoEl.textContent = '❌ Error al procesar la imagen.';
+            estadoEl.textContent = '❌ Error: ' + error.message;
         } finally {
             evento.target.value = '';
         }
     }
-
     function rellenarCamposDesdeTexto(textoRaw) {
-        const texto = textoRaw.toLowerCase().replace(/,/g, '.');
+        const texto = textoRaw
+            .toLowerCase()
+            .replace(/(\d)\s*,\s*(\d)/g, '$1.$2')
+            .replace(/[|¦_—–]/g, ' ');
+
         let contador = 0;
 
         function marcarInput(idInput, valor) {
             const input = document.getElementById(idInput);
             input.value = valor;
             input.classList.add('autocompletado');
-            setTimeout(() => input.classList.remove('autocompletado'), 3500);
+            setTimeout(() => input.classList.remove('autocompletado'), 4000);
         }
 
-        function asignarValor(idInput, regex) {
-            const match = texto.match(regex);
-            if (match && match[1]) {
-                const num = parseFloat(match[1]);
-                if (!isNaN(num)) {
-                    marcarInput(idInput, num);
-                    contador++;
-                    return true;
-                }
+        function extraerPrimerNumero(regexEtiqueta, maxVal) {
+            const match = texto.match(regexEtiqueta);
+            if (!match) return null;
+            const trozo = texto.slice(match.index + match[0].length, match.index + match[0].length + 65);
+            const numMatch = trozo.match(/(?:<\s*)?(\d+(?:\.\d+)?)/);
+            if (numMatch && numMatch[1]) {
+                const val = parseFloat(numMatch[1]);
+                if (!isNaN(val) && val <= maxVal) return val;
             }
-            return false;
+            return null;
         }
 
-        // Solo extrae los nutrientes propios de la tabla nutricional
-        if (asignarValor('energia', /(?:energ[íi]a|energ[ée]tico)[^\d\n]{0,25}?(\d+(?:\.\d+)?)\s*kj/i)) {
-            sincronizarEnergia('kj');
-        } else if (asignarValor('energia-kcal', /(?:energ[íi]a|energ[ée]tico)[^\d\n]{0,35}?(\d+(?:\.\d+)?)\s*kcal/i)) {
-            sincronizarEnergia('kcal');
+        const matchEne = texto.match(/(?:valor\s+energ[ée]tico|energ[íi]a|energ[ée]tico|calor[íi]as)/i);
+        if (matchEne) {
+            const trozoEne = texto.slice(matchEne.index, matchEne.index + 90);
+            const matchKj = trozoEne.match(/(\d+(?:\.\d+)?)\s*k\s*j/i);
+            const matchKcal = trozoEne.match(/(\d+(?:\.\d+)?)\s*k\s*cal/i);
+            if (matchKj && !isNaN(parseFloat(matchKj[1]))) {
+                marcarInput('energia', parseFloat(matchKj[1]));
+                sincronizarEnergia('kj');
+                contador++;
+            } else if (matchKcal && !isNaN(parseFloat(matchKcal[1]))) {
+                marcarInput('energia-kcal', parseFloat(matchKcal[1]));
+                sincronizarEnergia('kcal');
+                contador++;
+            }
         }
 
-        asignarValor('grasas-totales', /(?:grasas|l[íi]pidos)[^\d\n]{0,20}?(\d+(?:\.\d+)?)\s*g/i);
-        asignarValor('grasas-sat', /saturadas[^\d\n]{0,20}?(\d+(?:\.\d+)?)\s*g/i);
-        asignarValor('hidratos', /(?:hidratos|carbohidratos)[^\d\n]{0,25}?(\d+(?:\.\d+)?)\s*g/i);
-        asignarValor('azucares', /az[úu]cares[^\d\n]{0,20}?(\d+(?:\.\d+)?)\s*g/i);
-        asignarValor('proteinas', /prote[íi]nas[^\d\n]{0,20}?(\d+(?:\.\d+)?)\s*g/i);
-        asignarValor('sal', /\bsal\b[^\d\n]{0,20}?(\d+(?:\.\d+)?)\s*g/i);
+        const vGrasas = extraerPrimerNumero(/(?:grasas(?:\s+totales)?|l[íi]pidos|materia\s+grasa)(?!\s*saturad)/i, 100);
+        if (vGrasas !== null) { marcarInput('grasas-totales', vGrasas); contador++; }
 
-        // Si se ha identificado la tabla nutricional, comprueba fibra; si no aparece, pone 0
+        const vSat = extraerPrimerNumero(/(?:de\s+las\s+cuales\s*:?\s*)?(?:g\.\s*)?saturadas/i, 100);
+        if (vSat !== null) { marcarInput('grasas-sat', vSat); contador++; }
+
+        const vHidratos = extraerPrimerNumero(/(?:hidratos(?:\s+de\s+carbono)?|h\.\s*(?:de\s*)?carbono|carbohidratos|gl[úu]cidos)/i, 100);
+        if (vHidratos !== null) { marcarInput('hidratos', vHidratos); contador++; }
+
+        const vAzucar = extraerPrimerNumero(/(?:de\s+los\s+cuales\s*:?\s*)?az[úu]cares/i, 100);
+        if (vAzucar !== null) { marcarInput('azucares', vAzucar); contador++; }
+
+        const vProt = extraerPrimerNumero(/prote[íi]nas?/i, 100);
+        if (vProt !== null) { marcarInput('proteinas', vProt); contador++; }
+
+        const vSal = extraerPrimerNumero(/\bsal\b/i, 100);
+        if (vSal !== null) { marcarInput('sal', vSal); contador++; }
+
         if (contador > 0) {
-            const fibraEncontrada = asignarValor('fibra', /fibra[^\d\n]{0,25}?(\d+(?:\.\d+)?)\s*g/i);
-            if (!fibraEncontrada) {
+            const vFibra = extraerPrimerNumero(/fibra(?:\s+alimentaria|\s+diet[ée]tica)?/i, 100);
+            if (vFibra !== null) {
+                marcarInput('fibra', vFibra);
+                contador++;
+            } else {
                 marcarInput('fibra', 0);
             }
         }
@@ -579,6 +653,7 @@
     function limpiarFormulario() {
         document.getElementById('form-nutriscore').reset();
         document.getElementById('estado-ocr').style.display = 'none';
+        document.getElementById('detalles-ocr').style.display = 'none';
         cambiarCategoria();
         document.getElementById('panel-desglose').style.display = 'none';
         iluminarLetra('N');
