@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Calculadora Nutri-Score</title>
+    <script src="https://jsdelivr.net"></script>
     <style>
         :root {
             --color-a: #038141; --color-b: #85BB2F; --color-c: #FECB02;
@@ -29,6 +30,11 @@
         .caja-extra-radio { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1; font-size: 0.88rem; }
         .nota-info { margin-top: 10px; padding: 8px 10px; background: #e0f2fe; border-left: 3px solid #0284c7; border-radius: 4px; font-size: 0.82rem; color: #0c4a6e; line-height: 1.35; }
 
+        .caja-escaner { margin-bottom: 12px; }
+        .btn-escanear { width: 100%; background: #0f172a; color: #ffffff; padding: 11px 14px; border-radius: 8px; font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; border: none; transition: background 0.2s; }
+        .btn-escanear:hover { background: #1e293b; }
+        .estado-ocr { display: none; margin-top: 8px; padding: 8px 12px; border-radius: 6px; font-size: 0.84rem; font-weight: 600; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; text-align: center; }
+
         .etiqueta-nutricional { background: linear-gradient(180deg, #749bc8 0%, #5379ac 100%); padding: 12px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
         .etiqueta-cabecera { text-align: center; color: white; margin-bottom: 10px; }
         .etiqueta-cabecera h2 { margin: 0; font-size: 1.1rem; letter-spacing: 0.5px; }
@@ -42,8 +48,9 @@
         .negrita { font-weight: 700; }
 
         .caja-input { display: flex; align-items: center; gap: 4px; }
-        .caja-input input { width: 72px; padding: 5px 6px; border: 1.5px solid #94a3b8; border-radius: 4px; text-align: right; font-size: 0.9rem; font-weight: 600; }
+        .caja-input input { width: 72px; padding: 5px 6px; border: 1.5px solid #94a3b8; border-radius: 4px; text-align: right; font-size: 0.9rem; font-weight: 600; transition: background-color 0.4s; }
         .caja-input input:focus { outline: none; border-color: #2563eb; }
+        .caja-input input.autocompletado { background-color: #dcfce7; border-color: #16a34a; }
         .unidad { font-size: 0.8rem; font-weight: 700; color: #334155; width: 28px; }
 
         .extra-nutriscore { margin-top: 12px; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #cbd5e1; }
@@ -73,7 +80,6 @@
     </style>
 </head>
 <body>
-
 <div class="contenedor">
     <h1>Calculadora Nutri-Score <span id="anio-actual"></span></h1>
 
@@ -105,11 +111,11 @@
             </select>
 
             <div class="nota-info" id="nota-bebida" style="display:none;">
-                <strong>&#9432;</strong> Para preparados solubles como Cola-Cao, Nesquick, café soluble, etc., cambie el selector a "Alimentos solubles" e introduzca valores por 100 g de producto en seco (el polvo). Yogures bebibles "Alimento general".
+                <strong>ⓘ</strong> Para preparados solubles como Cola-Cao, Nesquick, café soluble, etc., cambie el selector a "Alimentos solubles" e introduzca valores por 100 g de producto en seco (el polvo). Yogures bebibles "Alimento general".
             </div>
 
             <div class="nota-info" id="nota-decimales" style="display:block;">
-                <strong>&#9432;</strong> Para poner 0 g de algún campo de los valores nutricionales, escriba 0.0 en el campo. Recuerde usar el punto decimal (.) en vez de la coma decimal (,). Para yogures, kéfires, etc., use "Alimento general".
+                <strong>ⓘ</strong> Para poner 0 g de algún campo de los valores nutricionales, escriba 0.0 en el campo. Recuerde usar el punto decimal (.) en vez de la coma decimal (,). Para yogures, kéfires, etc., use "Alimento general".
             </div>
 
             <div class="caja-extra-radio" id="caja-edulcorantes">
@@ -133,6 +139,13 @@
             </div>
         </div>
 
+        <div class="caja-escaner" id="bloque-escaner">
+            <input type="file" id="input-foto-tabla" accept="image/*" capture="environment" style="display:none;" onchange="procesarFotoTabla(event)">
+            <button type="button" class="btn-escanear" onclick="document.getElementById('input-foto-tabla').click()">
+                📷 Hacer foto a la tabla nutricional
+            </button>
+            <div class="estado-ocr" id="estado-ocr"></div>
+        </div>
         <div class="etiqueta-nutricional" id="bloque-nutrientes">
             <div class="etiqueta-cabecera">
                 <h2>INFORMACIÓN NUTRICIONAL</h2>
@@ -254,6 +267,100 @@
     </div>
 </div>
 <script>
+    async function procesarFotoTabla(evento) {
+        const archivo = evento.target.files[0];
+        if (!archivo) return;
+
+        const estadoEl = document.getElementById('estado-ocr');
+        estadoEl.style.display = 'block';
+        estadoEl.style.background = '#fef3c7';
+        estadoEl.style.color = '#92400e';
+        estadoEl.style.borderColor = '#fcd34d';
+        estadoEl.textContent = '⏳ Analizando tabla nutricional (0%)...';
+
+        try {
+            const resultado = await Tesseract.recognize(archivo, 'spa', {
+                logger: m => {
+                    if (m.status === 'recognizing text') {
+                        const pct = Math.round(m.progress * 100);
+                        estadoEl.textContent = `⏳ Leyendo tabla nutricional (${pct}%)...`;
+                    }
+                }
+            });
+
+            const texto = resultado.data.text;
+            const rellenados = rellenarCamposDesdeTexto(texto);
+
+            if (rellenados > 0) {
+                estadoEl.style.background = '#dcfce7';
+                estadoEl.style.color = '#166534';
+                estadoEl.style.borderColor = '#86efac';
+                estadoEl.textContent = '✅ Tabla leída. Rellena el % de frutas/verduras y revisa los datos.';
+            } else {
+                estadoEl.style.background = '#fee2e2';
+                estadoEl.style.color = '#991b1b';
+                estadoEl.style.borderColor = '#fca5a5';
+                estadoEl.textContent = '⚠️ No se detectó una tabla nutricional clara. Haz la foto más cerca y enfocada.';
+            }
+        } catch (error) {
+            estadoEl.style.background = '#fee2e2';
+            estadoEl.style.color = '#991b1b';
+            estadoEl.style.borderColor = '#fca5a5';
+            estadoEl.textContent = '❌ Error al procesar la imagen.';
+        } finally {
+            evento.target.value = '';
+        }
+    }
+
+    function rellenarCamposDesdeTexto(textoRaw) {
+        const texto = textoRaw.toLowerCase().replace(/,/g, '.');
+        let contador = 0;
+
+        function marcarInput(idInput, valor) {
+            const input = document.getElementById(idInput);
+            input.value = valor;
+            input.classList.add('autocompletado');
+            setTimeout(() => input.classList.remove('autocompletado'), 3500);
+        }
+
+        function asignarValor(idInput, regex) {
+            const match = texto.match(regex);
+            if (match && match[1]) {
+                const num = parseFloat(match[1]);
+                if (!isNaN(num)) {
+                    marcarInput(idInput, num);
+                    contador++;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Solo extrae los nutrientes propios de la tabla nutricional
+        if (asignarValor('energia', /(?:energ[íi]a|energ[ée]tico)[^\d\n]{0,25}?(\d+(?:\.\d+)?)\s*kj/i)) {
+            sincronizarEnergia('kj');
+        } else if (asignarValor('energia-kcal', /(?:energ[íi]a|energ[ée]tico)[^\d\n]{0,35}?(\d+(?:\.\d+)?)\s*kcal/i)) {
+            sincronizarEnergia('kcal');
+        }
+
+        asignarValor('grasas-totales', /(?:grasas|l[íi]pidos)[^\d\n]{0,20}?(\d+(?:\.\d+)?)\s*g/i);
+        asignarValor('grasas-sat', /saturadas[^\d\n]{0,20}?(\d+(?:\.\d+)?)\s*g/i);
+        asignarValor('hidratos', /(?:hidratos|carbohidratos)[^\d\n]{0,25}?(\d+(?:\.\d+)?)\s*g/i);
+        asignarValor('azucares', /az[úu]cares[^\d\n]{0,20}?(\d+(?:\.\d+)?)\s*g/i);
+        asignarValor('proteinas', /prote[íi]nas[^\d\n]{0,20}?(\d+(?:\.\d+)?)\s*g/i);
+        asignarValor('sal', /\bsal\b[^\d\n]{0,20}?(\d+(?:\.\d+)?)\s*g/i);
+
+        // Si se ha identificado la tabla nutricional, comprueba fibra; si no aparece, pone 0
+        if (contador > 0) {
+            const fibraEncontrada = asignarValor('fibra', /fibra[^\d\n]{0,25}?(\d+(?:\.\d+)?)\s*g/i);
+            if (!fibraEncontrada) {
+                marcarInput('fibra', 0);
+            }
+        }
+
+        return contador;
+    }
+
     function iluminarLetra(letra) {
         ['A', 'B', 'C', 'D', 'E'].forEach(l => document.getElementById('box-' + l).classList.remove('activa'));
         if (letra !== 'N') {
@@ -269,6 +376,7 @@
         const notaDecimales = document.getElementById('nota-decimales');
         const bloqueNutrientes = document.getElementById('bloque-nutrientes');
         const bloqueExtra = document.getElementById('bloque-extra');
+        const bloqueEscaner = document.getElementById('bloque-escaner');
         
         const radiosEdul = document.getElementsByName('edulcorantes');
         const radiosGas = document.getElementsByName('gas');
@@ -280,6 +388,7 @@
         notaDecimales.style.display = 'none';
         bloqueNutrientes.style.display = 'block';
         bloqueExtra.style.display = 'block';
+        bloqueEscaner.style.display = 'block';
         radiosEdul.forEach(r => { r.required = false; r.checked = false; });
         radiosGas.forEach(r => { r.required = false; r.checked = false; });
 
@@ -287,6 +396,7 @@
             cajaGas.style.display = 'block';
             bloqueNutrientes.style.display = 'none';
             bloqueExtra.style.display = 'none';
+            bloqueEscaner.style.display = 'none';
             radiosGas.forEach(r => r.required = true);
             camposObligatorios.forEach(id => document.getElementById(id).required = false);
             document.getElementById('panel-desglose').style.display = 'none';
@@ -336,7 +446,6 @@
             mostrarResultado('A', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, textoGas, "");
             return;
         }
-
         const energia = parseFloat(document.getElementById('energia').value) || 0;
         const grasasTot = parseFloat(document.getElementById('grasas-totales').value);
         const grasasSat = parseFloat(document.getElementById('grasas-sat').value) || 0;
@@ -469,6 +578,7 @@
 
     function limpiarFormulario() {
         document.getElementById('form-nutriscore').reset();
+        document.getElementById('estado-ocr').style.display = 'none';
         cambiarCategoria();
         document.getElementById('panel-desglose').style.display = 'none';
         iluminarLetra('N');
