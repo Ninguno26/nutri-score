@@ -278,45 +278,63 @@
     </div>
 </div>
 <script>
-    function mejorarContrasteImagen(archivo) {
+    function generarVersionesImagen(archivo) {
         return new Promise((resolve) => {
             const img = new Image();
             img.onload = () => {
-                const canvas = document.createElement('canvas');
-                const maxDim = 2000;
+                const maxDim = 2200;
                 let w = img.width;
                 let h = img.height;
                 if (w > maxDim || h > maxDim) {
                     if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
                     else { w = Math.round((w * maxDim) / h); h = maxDim; }
                 }
-                canvas.width = w;
-                canvas.height = h;
-                const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, w, h);
-                ctx.drawImage(img, 0, 0, w, h);
 
-                const imageData = ctx.getImageData(0, 0, w, h);
-                const data = imageData.data;
+                const canvasNorm = document.createElement('canvas');
+                canvasNorm.width = w;
+                canvasNorm.height = h;
+                const ctxNorm = canvasNorm.getContext('2d');
+                ctxNorm.fillStyle = '#ffffff';
+                ctxNorm.fillRect(0, 0, w, h);
+                ctxNorm.drawImage(img, 0, 0, w, h);
+
+                const imgData = ctxNorm.getImageData(0, 0, w, h);
+                const data = imgData.data;
 
                 let sumaGris = 0;
                 for (let i = 0; i < data.length; i += 4) {
                     sumaGris += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
                 }
                 const media = sumaGris / (data.length / 4);
-                const factor = 1.65;
+
+                const canvasInv = document.createElement('canvas');
+                canvasInv.width = w;
+                canvasInv.height = h;
+                const ctxInv = canvasInv.getContext('2d');
+                const imgDataInv = ctxInv.createImageData(w, h);
+                const dataInv = imgDataInv.data;
 
                 for (let i = 0; i < data.length; i += 4) {
                     const gris = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-                    const ajustado = ((gris - media) * factor) + 128;
-                    const finalVal = Math.max(0, Math.min(255, ajustado));
-                    data[i] = data[i + 1] = data[i + 2] = finalVal;
+
+                    const normVal = Math.max(0, Math.min(255, ((gris - media) * 1.7) + 128));
+                    data[i] = data[i + 1] = data[i + 2] = normVal;
+
+                    const invGris = 255 - gris;
+                    const invVal = Math.max(0, Math.min(255, ((invGris - (255 - media)) * 1.7) + 128));
+                    dataInv[i] = dataInv[i + 1] = dataInv[i + 2] = invVal;
+                    dataInv[i + 3] = 255;
                 }
-                ctx.putImageData(imageData, 0, 0);
-                resolve(canvas.toDataURL('image/jpeg', 0.95));
+
+                ctxNorm.putImageData(imgData, 0, 0);
+                ctxInv.putImageData(imgDataInv, 0, 0);
+
+                resolve({
+                    normal: canvasNorm.toDataURL('image/jpeg', 0.95),
+                    invertida: canvasInv.toDataURL('image/jpeg', 0.95)
+                });
             };
-            img.onerror = () => resolve(archivo);
+            img.onerror = () => resolve({ normal: archivo, invertida: null });
             img.src = URL.createObjectURL(archivo);
         });
     }
@@ -334,28 +352,36 @@
         estadoEl.style.background = '#fef3c7';
         estadoEl.style.color = '#92400e';
         estadoEl.style.borderColor = '#fcd34d';
-        estadoEl.textContent = '⏳ Optimizando nitidez de la tabla...';
+        estadoEl.textContent = '⏳ Preparando lectura de alta precisión...';
 
         try {
             if (typeof Tesseract === 'undefined') {
                 throw new Error('El motor OCR aún está cargando. Espera 2 segundos e inténtalo de nuevo.');
             }
 
-            const imagenOptimizada = await mejorarContrasteImagen(archivo);
-            const resultado = await Tesseract.recognize(imagenOptimizada, 'spa', {
+            const versiones = await generarVersionesImagen(archivo);
+
+            const resNorm = await Tesseract.recognize(versiones.normal, 'spa', {
                 logger: m => {
                     if (m.status === 'recognizing text') {
                         const pct = Math.round(m.progress * 100);
-                        estadoEl.textContent = `⏳ Leyendo números (${pct}%)...`;
+                        estadoEl.textContent = `⏳ Leyendo tabla (${pct}%)...`;
                     }
                 }
             });
 
-            const texto = resultado.data.text;
-            debugEl.textContent = texto.trim() || '(Sin texto legible)';
-            detallesEl.style.display = 'block';
+            let textoCombinado = resNorm.data.text;
+            let rellenados = rellenarCamposDesdeTexto(textoCombinado, false);
 
-            const rellenados = rellenarCamposDesdeTexto(texto);
+            if (rellenados < 6 && versiones.invertida) {
+                estadoEl.textContent = '⏳ Leyendo recuadros oscuros (pasada 2)...';
+                const resInv = await Tesseract.recognize(versiones.invertida, 'spa');
+                textoCombinado += '\n--- RECUADROS OSCUROS ---\n' + resInv.data.text;
+                rellenados = rellenarCamposDesdeTexto(textoCombinado, true);
+            }
+
+            debugEl.textContent = textoCombinado.trim() || '(Sin texto legible)';
+            detallesEl.style.display = 'block';
 
             if (rellenados > 0) {
                 estadoEl.style.background = '#dcfce7';
@@ -380,11 +406,19 @@
     function limpiarNumeroOCR(trozoTexto, maxPermitido) {
         let limpio = trozoTexto
             .replace(/\b[oO]([.,]\d)/g, '0$1')
-            .replace(/(\d)\s*[.,]\s*(\d)/g, '$1.$2')
+            .replace(/(\d)[oO]([.,]\d)/g, '$10$2')
+            .replace(/([.,])[oO]\b/g, '$10')
+            .replace(/(\d)\s*[.,·]\s*(\d)/g, '$1.$2')
             .replace(/[<>~≈]/g, ' ');
 
         limpio = limpio.replace(/(\d+\.\d)\s*9\b/g, '$1g');
-        limpio = limpio.replace(/(\d+\.\d{2})9\b/g, '$1g');
+        limpio = limpio.replace(/(\d+\.\d)9\s*g\b/gi, '$1g');
+
+        const decimalConUnidad = limpio.match(/(\d+\.\d+)\s*(?:g|gr)\b/i);
+        if (decimalConUnidad) {
+            const val = parseFloat(decimalConUnidad[1]);
+            if (!isNaN(val) && val <= maxPermitido) return val;
+        }
 
         const conUnidad = limpio.match(/(\d+(?:\.\d+)?)\s*(?:g|gr)\b/i);
         if (conUnidad) {
@@ -401,7 +435,7 @@
         return null;
     }
 
-    function rellenarCamposDesdeTexto(textoRaw) {
+    function rellenarCamposDesdeTexto(textoRaw, aplicarFibraCero) {
         const lineas = textoRaw
             .split(/\r?\n/)
             .map(l => l.trim())
@@ -468,7 +502,7 @@
         if (vGrasas !== null) { marcarInput('grasas-totales', vGrasas); contador++; }
 
         const vSat = buscarEnLineas(
-            /(?:saturadas|ácidos\s+grasos\s+saturados|g\.\s*saturadas)/i,
+            /(?:saturadas|[áa]cidos\s+grasos\s+saturados|g\.\s*saturadas)/i,
             null,
             100
         );
@@ -502,18 +536,16 @@
         );
         if (vSal !== null) { marcarInput('sal', vSal); contador++; }
 
-        if (contador > 0) {
-            const vFibra = buscarEnLineas(
-                /fibra(?:\s+alimentaria|\s+diet[ée]tica)?/i,
-                null,
-                100
-            );
-            if (vFibra !== null) {
-                marcarInput('fibra', vFibra);
-                contador++;
-            } else {
-                marcarInput('fibra', 0);
-            }
+        const vFibra = buscarEnLineas(
+            /fibra(?:\s+alimentaria|\s+diet[ée]tica)?/i,
+            null,
+            100
+        );
+        if (vFibra !== null) {
+            marcarInput('fibra', vFibra);
+            contador++;
+        } else if (aplicarFibraCero && contador > 0) {
+            marcarInput('fibra', 0);
         }
 
         return contador;
@@ -594,7 +626,17 @@
 
     function calcularNutriScore(evento) {
         evento.preventDefault();
-                const energia = parseFloat(document.getElementById('energia').value) || 0;
+
+        const cat = document.getElementById('categoria').value;
+
+        if (cat === 'agua') {
+            const gasEl = document.querySelector('input[name="gas"]:checked');
+            if (!gasEl) return;
+            const textoGas = gasEl.value === 'si' ? "(Agua con gas carbónico)" : "(Agua sin gas)";
+            mostrarResultado('A', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, textoGas, "");
+            return;
+        }
+        const energia = parseFloat(document.getElementById('energia').value) || 0;
         const grasasTot = parseFloat(document.getElementById('grasas-totales').value);
         const grasasSat = parseFloat(document.getElementById('grasas-sat').value) || 0;
         const hidratos = parseFloat(document.getElementById('hidratos').value);
