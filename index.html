@@ -741,13 +741,3 @@
 </script>
 </body>
 </html>
-
-        const cat = document.getElementById('categoria').value;
-
-        if (cat === 'agua') {
-            const gasEl = document.querySelector('input[name="gas"]:checked');
-            if (!gasEl) return;
-            const textoGas = gasEl.value === 'si' ? "(Agua con gas carbónico)" : "(Agua sin gas)";
-            mostrarResultado('A', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, textoGas, "");
-            return;
-        }
