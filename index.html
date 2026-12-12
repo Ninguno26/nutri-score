@@ -283,7 +283,7 @@
             const img = new Image();
             img.onload = () => {
                 const canvas = document.createElement('canvas');
-                const maxDim = 1600;
+                const maxDim = 2000;
                 let w = img.width;
                 let h = img.height;
                 if (w > maxDim || h > maxDim) {
@@ -293,18 +293,28 @@
                 canvas.width = w;
                 canvas.height = h;
                 const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, w, h);
                 ctx.drawImage(img, 0, 0, w, h);
 
                 const imageData = ctx.getImageData(0, 0, w, h);
                 const data = imageData.data;
+
+                let sumaGris = 0;
+                for (let i = 0; i < data.length; i += 4) {
+                    sumaGris += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                }
+                const media = sumaGris / (data.length / 4);
+                const factor = 1.65;
+
                 for (let i = 0; i < data.length; i += 4) {
                     const gris = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-                    const contraste = ((gris - 128) * 1.4) + 128;
-                    const finalVal = Math.max(0, Math.min(255, contraste));
+                    const ajustado = ((gris - media) * factor) + 128;
+                    const finalVal = Math.max(0, Math.min(255, ajustado));
                     data[i] = data[i + 1] = data[i + 2] = finalVal;
                 }
                 ctx.putImageData(imageData, 0, 0);
-                resolve(canvas.toDataURL('image/jpeg', 0.92));
+                resolve(canvas.toDataURL('image/jpeg', 0.95));
             };
             img.onerror = () => resolve(archivo);
             img.src = URL.createObjectURL(archivo);
@@ -324,11 +334,11 @@
         estadoEl.style.background = '#fef3c7';
         estadoEl.style.color = '#92400e';
         estadoEl.style.borderColor = '#fcd34d';
-        estadoEl.textContent = '⏳ Mejorando imagen y preparando lectura...';
+        estadoEl.textContent = '⏳ Optimizando nitidez de la tabla...';
 
         try {
             if (typeof Tesseract === 'undefined') {
-                throw new Error('No se pudo cargar el motor OCR. Revisa tu conexión a internet.');
+                throw new Error('El motor OCR aún está cargando. Espera 2 segundos e inténtalo de nuevo.');
             }
 
             const imagenOptimizada = await mejorarContrasteImagen(archivo);
@@ -336,7 +346,7 @@
                 logger: m => {
                     if (m.status === 'recognizing text') {
                         const pct = Math.round(m.progress * 100);
-                        estadoEl.textContent = `⏳ Leyendo tabla nutricional (${pct}%)...`;
+                        estadoEl.textContent = `⏳ Leyendo números (${pct}%)...`;
                     }
                 }
             });
@@ -351,12 +361,12 @@
                 estadoEl.style.background = '#dcfce7';
                 estadoEl.style.color = '#166534';
                 estadoEl.style.borderColor = '#86efac';
-                estadoEl.textContent = `✅ Tabla detectada (${rellenados} datos). Rellena el % de frutas/verduras y revisa.`;
+                estadoEl.textContent = `✅ Tabla leída (${rellenados} campos). Rellena frutas/verduras y revisa.`;
             } else {
                 estadoEl.style.background = '#fee2e2';
                 estadoEl.style.color = '#991b1b';
                 estadoEl.style.borderColor = '#fca5a5';
-                estadoEl.textContent = '⚠️ No se reconocieron los números. Revisa "Ver texto detectado" o acerca más la cámara.';
+                estadoEl.textContent = '⚠️ No se reconocieron los números. Abre "Ver texto detectado" para comprobar qué leyó.';
             }
         } catch (error) {
             estadoEl.style.background = '#fee2e2';
@@ -367,11 +377,35 @@
             evento.target.value = '';
         }
     }
+    function limpiarNumeroOCR(trozoTexto, maxPermitido) {
+        let limpio = trozoTexto
+            .replace(/\b[oO]([.,]\d)/g, '0$1')
+            .replace(/(\d)\s*[.,]\s*(\d)/g, '$1.$2')
+            .replace(/[<>~≈]/g, ' ');
+
+        limpio = limpio.replace(/(\d+\.\d)\s*9\b/g, '$1g');
+        limpio = limpio.replace(/(\d+\.\d{2})9\b/g, '$1g');
+
+        const conUnidad = limpio.match(/(\d+(?:\.\d+)?)\s*(?:g|gr)\b/i);
+        if (conUnidad) {
+            const val = parseFloat(conUnidad[1]);
+            if (!isNaN(val) && val <= maxPermitido) return val;
+        }
+
+        const sinUnidad = limpio.match(/(\d+(?:\.\d+)?)/);
+        if (sinUnidad) {
+            const val = parseFloat(sinUnidad[1]);
+            if (!isNaN(val) && val <= maxPermitido) return val;
+        }
+
+        return null;
+    }
+
     function rellenarCamposDesdeTexto(textoRaw) {
-        const texto = textoRaw
-            .toLowerCase()
-            .replace(/(\d)\s*,\s*(\d)/g, '$1.$2')
-            .replace(/[|¦_—–]/g, ' ');
+        const lineas = textoRaw
+            .split(/\r?\n/)
+            .map(l => l.trim())
+            .filter(l => l.length > 0);
 
         let contador = 0;
 
@@ -379,57 +413,101 @@
             const input = document.getElementById(idInput);
             input.value = valor;
             input.classList.add('autocompletado');
-            setTimeout(() => input.classList.remove('autocompletado'), 4000);
+            setTimeout(() => input.classList.remove('autocompletado'), 4500);
         }
 
-        function extraerPrimerNumero(regexEtiqueta, maxVal) {
-            const match = texto.match(regexEtiqueta);
-            if (!match) return null;
-            const trozo = texto.slice(match.index + match[0].length, match.index + match[0].length + 65);
-            const numMatch = trozo.match(/(?:<\s*)?(\d+(?:\.\d+)?)/);
-            if (numMatch && numMatch[1]) {
-                const val = parseFloat(numMatch[1]);
-                if (!isNaN(val) && val <= maxVal) return val;
+        function buscarEnLineas(regexEtiqueta, regexExcluir, maxVal) {
+            for (let i = 0; i < lineas.length; i++) {
+                const lineaLower = lineas[i].toLowerCase();
+                if (regexExcluir && regexExcluir.test(lineaLower)) continue;
+
+                const match = lineaLower.match(regexEtiqueta);
+                if (match) {
+                    const restoMismaLinea = lineaLower.slice(match.index + match[0].length);
+                    let num = limpiarNumeroOCR(restoMismaLinea, maxVal);
+                    if (num !== null) return num;
+
+                    if (i + 1 < lineas.length) {
+                        num = limpiarNumeroOCR(lineas[i + 1].toLowerCase(), maxVal);
+                        if (num !== null) return num;
+                    }
+                }
             }
             return null;
         }
 
-        const matchEne = texto.match(/(?:valor\s+energ[ée]tico|energ[íi]a|energ[ée]tico|calor[íi]as)/i);
-        if (matchEne) {
-            const trozoEne = texto.slice(matchEne.index, matchEne.index + 90);
-            const matchKj = trozoEne.match(/(\d+(?:\.\d+)?)\s*k\s*j/i);
-            const matchKcal = trozoEne.match(/(\d+(?:\.\d+)?)\s*k\s*cal/i);
-            if (matchKj && !isNaN(parseFloat(matchKj[1]))) {
-                marcarInput('energia', parseFloat(matchKj[1]));
-                sincronizarEnergia('kj');
-                contador++;
-            } else if (matchKcal && !isNaN(parseFloat(matchKcal[1]))) {
-                marcarInput('energia-kcal', parseFloat(matchKcal[1]));
-                sincronizarEnergia('kcal');
-                contador++;
+        for (let i = 0; i < lineas.length; i++) {
+            const l = lineas[i].toLowerCase();
+            if (/(?:valor\s+energ|energ[íi]a|energ[ée]tico|calor[íi]as)/i.test(l)) {
+                const bloqueEne = (l + ' ' + (lineas[i + 1] || '') + ' ' + (lineas[i + 2] || ''))
+                    .toLowerCase()
+                    .replace(/(\d)\s*[.,]\s*(\d)/g, '$1.$2');
+
+                const matchKj = bloqueEne.match(/(\d+(?:\.\d+)?)\s*k\s*[j1i]/i);
+                const matchKcal = bloqueEne.match(/(\d+(?:\.\d+)?)\s*k\s*cal/i);
+
+                if (matchKj && !isNaN(parseFloat(matchKj[1]))) {
+                    marcarInput('energia', parseFloat(matchKj[1]));
+                    sincronizarEnergia('kj');
+                    contador++;
+                    break;
+                } else if (matchKcal && !isNaN(parseFloat(matchKcal[1]))) {
+                    marcarInput('energia-kcal', parseFloat(matchKcal[1]));
+                    sincronizarEnergia('kcal');
+                    contador++;
+                    break;
+                }
             }
         }
 
-        const vGrasas = extraerPrimerNumero(/(?:grasas(?:\s+totales)?|l[íi]pidos|materia\s+grasa)(?!\s*saturad)/i, 100);
+        const vGrasas = buscarEnLineas(
+            /(?:grasas(?:\s+totales)?|l[íi]pidos|materia\s+grasa)/i,
+            /saturad/i,
+            100
+        );
         if (vGrasas !== null) { marcarInput('grasas-totales', vGrasas); contador++; }
 
-        const vSat = extraerPrimerNumero(/(?:de\s+las\s+cuales\s*:?\s*)?(?:g\.\s*)?saturadas/i, 100);
+        const vSat = buscarEnLineas(
+            /(?:saturadas|ácidos\s+grasos\s+saturados|g\.\s*saturadas)/i,
+            null,
+            100
+        );
         if (vSat !== null) { marcarInput('grasas-sat', vSat); contador++; }
 
-        const vHidratos = extraerPrimerNumero(/(?:hidratos(?:\s+de\s+carbono)?|h\.\s*(?:de\s*)?carbono|carbohidratos|gl[úu]cidos)/i, 100);
+        const vHidratos = buscarEnLineas(
+            /(?:hidratos(?:\s+de\s+carbono)?|h\.\s*(?:de\s*)?carbono|carbohidratos|gl[úu]cidos)/i,
+            /az[úu]car/i,
+            100
+        );
         if (vHidratos !== null) { marcarInput('hidratos', vHidratos); contador++; }
 
-        const vAzucar = extraerPrimerNumero(/(?:de\s+los\s+cuales\s*:?\s*)?az[úu]cares/i, 100);
+        const vAzucar = buscarEnLineas(
+            /az[úu]cares/i,
+            null,
+            100
+        );
         if (vAzucar !== null) { marcarInput('azucares', vAzucar); contador++; }
 
-        const vProt = extraerPrimerNumero(/prote[íi]nas?/i, 100);
+        const vProt = buscarEnLineas(
+            /prote[íi]nas?/i,
+            null,
+            100
+        );
         if (vProt !== null) { marcarInput('proteinas', vProt); contador++; }
 
-        const vSal = extraerPrimerNumero(/\bsal\b/i, 100);
+        const vSal = buscarEnLineas(
+            /\bsal\b/i,
+            null,
+            100
+        );
         if (vSal !== null) { marcarInput('sal', vSal); contador++; }
 
         if (contador > 0) {
-            const vFibra = extraerPrimerNumero(/fibra(?:\s+alimentaria|\s+diet[ée]tica)?/i, 100);
+            const vFibra = buscarEnLineas(
+                /fibra(?:\s+alimentaria|\s+diet[ée]tica)?/i,
+                null,
+                100
+            );
             if (vFibra !== null) {
                 marcarInput('fibra', vFibra);
                 contador++;
@@ -516,17 +594,7 @@
 
     function calcularNutriScore(evento) {
         evento.preventDefault();
-
-        const cat = document.getElementById('categoria').value;
-
-        if (cat === 'agua') {
-            const gasEl = document.querySelector('input[name="gas"]:checked');
-            if (!gasEl) return;
-            const textoGas = gasEl.value === 'si' ? "(Agua con gas carbónico)" : "(Agua sin gas)";
-            mostrarResultado('A', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, textoGas, "");
-            return;
-        }
-        const energia = parseFloat(document.getElementById('energia').value) || 0;
+                const energia = parseFloat(document.getElementById('energia').value) || 0;
         const grasasTot = parseFloat(document.getElementById('grasas-totales').value);
         const grasasSat = parseFloat(document.getElementById('grasas-sat').value) || 0;
         const hidratos = parseFloat(document.getElementById('hidratos').value);
@@ -673,3 +741,13 @@
 </script>
 </body>
 </html>
+
+        const cat = document.getElementById('categoria').value;
+
+        if (cat === 'agua') {
+            const gasEl = document.querySelector('input[name="gas"]:checked');
+            if (!gasEl) return;
+            const textoGas = gasEl.value === 'si' ? "(Agua con gas carbónico)" : "(Agua sin gas)";
+            mostrarResultado('A', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, textoGas, "");
+            return;
+        }
