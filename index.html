@@ -403,33 +403,52 @@
             evento.target.value = '';
         }
     }
-    function limpiarNumeroOCR(trozoTexto, maxPermitido) {
+    function limpiarNumeroOCR(trozoTexto, maxPermitido, permitirDosDecimales = false) {
         let limpio = trozoTexto
-            .replace(/\b[oO]([.,]\d)/g, '0$1')
+            .replace(/\b[oO]\s*(?:[.,]\s*\d+|\s*(?:g|gr|9)\b)/g, match => match.replace(/[oO]/g, '0'))
             .replace(/(\d)[oO]([.,]\d)/g, '$10$2')
             .replace(/([.,])[oO]\b/g, '$10')
             .replace(/(\d)\s*[.,·]\s*(\d)/g, '$1.$2')
             .replace(/[<>~≈]/g, ' ');
 
-        limpio = limpio.replace(/(\d+\.\d)\s*9\b/g, '$1g');
-        limpio = limpio.replace(/(\d+\.\d)9\s*g\b/gi, '$1g');
+        if (/^\s*0\s*9\b/.test(limpio)) {
+            return 0;
+        }
+
+        limpio = limpio.replace(/(\d+(?:\.\d+)?)\s+9\b/g, '$1g');
+
+        if (permitirDosDecimales) {
+            limpio = limpio.replace(/(\d+\.\d{2})9\b/g, '$1g');
+            limpio = limpio.replace(/(\d+\.\d)9\b/g, '$1g');
+        } else {
+            limpio = limpio.replace(/(\d+\.\d{1,2})9\b/g, '$1g');
+        }
+
+        limpio = limpio.replace(/(\d+\.\d{1,2})9\s*g\b/gi, '$1g');
+
+        let val = null;
 
         const decimalConUnidad = limpio.match(/(\d+\.\d+)\s*(?:g|gr)\b/i);
         if (decimalConUnidad) {
-            const val = parseFloat(decimalConUnidad[1]);
-            if (!isNaN(val) && val <= maxPermitido) return val;
+            val = parseFloat(decimalConUnidad[1]);
         }
 
-        const conUnidad = limpio.match(/(\d+(?:\.\d+)?)\s*(?:g|gr)\b/i);
-        if (conUnidad) {
-            const val = parseFloat(conUnidad[1]);
-            if (!isNaN(val) && val <= maxPermitido) return val;
+        if (val === null) {
+            const conUnidad = limpio.match(/(\d+(?:\.\d+)?)\s*(?:g|gr)\b/i);
+            if (conUnidad) val = parseFloat(conUnidad[1]);
         }
 
-        const sinUnidad = limpio.match(/(\d+(?:\.\d+)?)/);
-        if (sinUnidad) {
-            const val = parseFloat(sinUnidad[1]);
-            if (!isNaN(val) && val <= maxPermitido) return val;
+        if (val === null) {
+            const sinUnidad = limpio.match(/(\d+(?:\.\d+)?)/);
+            if (sinUnidad) val = parseFloat(sinUnidad[1]);
+        }
+
+        if (val !== null && !isNaN(val)) {
+            if (val > maxPermitido && String(val).endsWith('9')) {
+                const sinNueve = parseFloat(String(val).slice(0, -1));
+                if (!isNaN(sinNueve) && sinNueve <= maxPermitido) return sinNueve;
+            }
+            if (val <= maxPermitido) return val;
         }
 
         return null;
@@ -442,6 +461,7 @@
             .filter(l => l.length > 0);
 
         let contador = 0;
+        const regexCualquierNutriente = /^(?:valor\s+energ|energ[íi]a|grasas|l[íi]pidos|saturadas|hidratos|carbohidratos|az[úu]cares|fibra|prote[íi]nas?|sal\b)/i;
 
         function marcarInput(idInput, valor) {
             const input = document.getElementById(idInput);
@@ -450,7 +470,7 @@
             setTimeout(() => input.classList.remove('autocompletado'), 4500);
         }
 
-        function buscarEnLineas(regexEtiqueta, regexExcluir, maxVal) {
+        function buscarEnLineas(regexEtiqueta, regexExcluir, maxVal, permitirDosDecimales = false) {
             for (let i = 0; i < lineas.length; i++) {
                 const lineaLower = lineas[i].toLowerCase();
                 if (regexExcluir && regexExcluir.test(lineaLower)) continue;
@@ -458,18 +478,20 @@
                 const match = lineaLower.match(regexEtiqueta);
                 if (match) {
                     const restoMismaLinea = lineaLower.slice(match.index + match[0].length);
-                    let num = limpiarNumeroOCR(restoMismaLinea, maxVal);
+                    let num = limpiarNumeroOCR(restoMismaLinea, maxVal, permitirDosDecimales);
                     if (num !== null) return num;
 
                     if (i + 1 < lineas.length) {
-                        num = limpiarNumeroOCR(lineas[i + 1].toLowerCase(), maxVal);
-                        if (num !== null) return num;
+                        const sigLinea = lineas[i + 1].toLowerCase();
+                        if (!regexCualquierNutriente.test(sigLinea)) {
+                            num = limpiarNumeroOCR(sigLinea, maxVal, permitirDosDecimales);
+                            if (num !== null) return num;
+                        }
                     }
                 }
             }
             return null;
         }
-
         for (let i = 0; i < lineas.length; i++) {
             const l = lineas[i].toLowerCase();
             if (/(?:valor\s+energ|energ[íi]a|energ[ée]tico|calor[íi]as)/i.test(l)) {
@@ -497,49 +519,56 @@
         const vGrasas = buscarEnLineas(
             /(?:grasas(?:\s+totales)?|l[íi]pidos|materia\s+grasa)/i,
             /saturad/i,
-            100
+            100,
+            false
         );
         if (vGrasas !== null) { marcarInput('grasas-totales', vGrasas); contador++; }
 
         const vSat = buscarEnLineas(
             /(?:saturadas|[áa]cidos\s+grasos\s+saturados|g\.\s*saturadas)/i,
             null,
-            100
+            100,
+            false
         );
         if (vSat !== null) { marcarInput('grasas-sat', vSat); contador++; }
 
         const vHidratos = buscarEnLineas(
             /(?:hidratos(?:\s+de\s+carbono)?|h\.\s*(?:de\s*)?carbono|carbohidratos|gl[úu]cidos)/i,
             /az[úu]car/i,
-            100
+            100,
+            false
         );
         if (vHidratos !== null) { marcarInput('hidratos', vHidratos); contador++; }
 
         const vAzucar = buscarEnLineas(
             /az[úu]cares/i,
             null,
-            100
+            100,
+            false
         );
         if (vAzucar !== null) { marcarInput('azucares', vAzucar); contador++; }
 
         const vProt = buscarEnLineas(
             /prote[íi]nas?/i,
             null,
-            100
+            100,
+            false
         );
         if (vProt !== null) { marcarInput('proteinas', vProt); contador++; }
 
         const vSal = buscarEnLineas(
             /\bsal\b/i,
             null,
-            100
+            100,
+            true
         );
         if (vSal !== null) { marcarInput('sal', vSal); contador++; }
 
         const vFibra = buscarEnLineas(
             /fibra(?:\s+alimentaria|\s+diet[ée]tica)?/i,
             null,
-            100
+            100,
+            false
         );
         if (vFibra !== null) {
             marcarInput('fibra', vFibra);
