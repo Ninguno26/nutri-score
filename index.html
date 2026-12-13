@@ -145,8 +145,11 @@
         <div class="caja-escaner" id="bloque-escaner">
             <input type="file" id="input-foto-tabla" accept="image/*" capture="environment" style="display:none;" onchange="procesarFotoTabla(event)">
             <div class="grupo-botones-escaner">
-                <button type="button" class="btn-escanear" onclick="abrirCamaraMacro()">🔬 Foto Macro</button>
-                <button type="button" class="btn-galeria" onclick="document.getElementById('input-foto-tabla').click()">📷 Foto Normal</button>
+                <button type="button" class="btn-escanear" onclick="abrirCamaraMacro()">🔬 Foto Macro (Beta)</button>
+                <button type="button" class="btn-galeria" onclick="document.getElementById('input-foto-tabla').click()">📷 Foto Normal (Beta)</button>
+            </div>
+            <div class="nota-info" style="margin-top:8px;">
+                <strong>ⓘ DISCLAIMER:</strong> Esta función está en fase de pruebas (Beta) y puede no leer correctamente algunos formatos de tablas o números, por lo que no aseguramos que funcione correctamente.
             </div>
             <div class="estado-ocr" id="estado-ocr"></div>
             <details id="detalles-ocr" style="display:none; margin-top:6px;">
