@@ -332,8 +332,8 @@
             streamCamara = await navigator.mediaDevices.getUserMedia({
                 video: {
                     facingMode: { ideal: 'environment' },
-                    width: { ideal: 2560 },
-                    height: { ideal: 1440 }
+                    width: { ideal: 3840 },
+                    height: { ideal: 2160 }
                 },
                 audio: false
             });
@@ -374,7 +374,7 @@
         const caps = trackCamara.getCapabilities();
         if (!caps.zoom) return;
 
-        nivelZoomActual = (nivelZoomActual > 1) ? 1 : Math.min(2.2, caps.zoom.max);
+        nivelZoomActual = (nivelZoomActual > 1) ? 1 : Math.min(2.5, caps.zoom.max);
         document.getElementById('btn-zoom-macro').textContent = nivelZoomActual > 1 ? `🔍 Macro ${nivelZoomActual}x` : '🔍 Normal 1x';
         await trackCamara.applyConstraints({ advanced: [{ zoom: nivelZoomActual }] }).catch(() => {});
     }
@@ -390,14 +390,38 @@
 
     function capturarFotoMacro() {
         const video = document.getElementById('video-macro');
+        const guia = document.getElementById('guia-encuadre');
         if (!video.videoWidth) return;
 
-        const vw = video.videoWidth;
-        const vh = video.videoHeight;
-        const cropW = Math.round(vw * 0.86);
-        const cropH = Math.round(vh * 0.52);
-        const cropX = Math.round((vw - cropW) / 2);
-        const cropY = Math.round((vh - cropH) / 2);
+        const vRect = video.getBoundingClientRect();
+        const gRect = guia.getBoundingClientRect();
+
+        const videoRatio = video.videoWidth / video.videoHeight;
+        const viewRatio = vRect.width / vRect.height;
+
+        let renderW, renderH, offsetX, offsetY;
+        if (videoRatio > viewRatio) {
+            renderH = vRect.height;
+            renderW = renderH * videoRatio;
+            offsetX = (renderW - vRect.width) / 2;
+            offsetY = 0;
+        } else {
+            renderW = vRect.width;
+            renderH = renderW / videoRatio;
+            offsetX = 0;
+            offsetY = (renderH - vRect.height) / 2;
+        }
+
+        const scaleX = video.videoWidth / renderW;
+        const scaleY = video.videoHeight / renderH;
+
+        const margenW = gRect.width * 0.05;
+        const margenH = gRect.height * 0.05;
+
+        const cropX = Math.max(0, Math.round(((gRect.left - vRect.left - margenW) + offsetX) * scaleX));
+        const cropY = Math.max(0, Math.round(((gRect.top - vRect.top - margenH) + offsetY) * scaleY));
+        const cropW = Math.min(video.videoWidth - cropX, Math.round((gRect.width + margenW * 2) * scaleX));
+        const cropH = Math.min(video.videoHeight - cropY, Math.round((gRect.height + margenH * 2) * scaleY));
 
         const canvas = document.createElement('canvas');
         canvas.width = cropW;
@@ -411,62 +435,110 @@
             if (blob) {
                 ejecutarLecturaOCR(blob);
             }
-        }, 'image/jpeg', 0.96);
+        }, 'image/png');
     }
     function generarVersionesImagen(origenImagen) {
         return new Promise((resolve) => {
             const img = new Image();
             img.onload = () => {
-                const maxDim = 2200;
                 let w = img.width;
                 let h = img.height;
-                if (w > maxDim || h > maxDim) {
-                    if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-                    else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                const minTarget = 1400;
+                const maxTarget = 2400;
+                if (w < minTarget && h < minTarget) {
+                    const esc = Math.min(2, minTarget / Math.max(w, h));
+                    w = Math.round(w * esc);
+                    h = Math.round(h * esc);
+                } else if (w > maxTarget || h > maxTarget) {
+                    const esc = maxTarget / Math.max(w, h);
+                    w = Math.round(w * esc);
+                    h = Math.round(h * esc);
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+
+                const imgData = ctx.getImageData(0, 0, w, h);
+                const src = imgData.data;
+                const grisArr = new Float32Array(w * h);
+
+                for (let i = 0, p = 0; i < src.length; i += 4, p++) {
+                    grisArr[p] = 0.299 * src[i] + 0.587 * src[i + 1] + 0.114 * src[i + 2];
+                }
+
+                const nitido = new Float32Array(w * h);
+                for (let y = 1; y < h - 1; y++) {
+                    for (let x = 1; x < w - 1; x++) {
+                        const idx = y * w + x;
+                        const centro = grisArr[idx] * 5;
+                        const vecinos = grisArr[idx - 1] + grisArr[idx + 1] + grisArr[idx - w] + grisArr[idx + w];
+                        nitido[idx] = Math.max(0, Math.min(255, centro - vecinos));
+                    }
+                }
+
+                const tamBloque = Math.max(24, Math.round(w / 24));
+                const cols = Math.ceil(w / tamBloque);
+                const filas = Math.ceil(h / tamBloque);
+                const mediasBloque = new Float32Array(cols * filas);
+
+                for (let by = 0; by < filas; by++) {
+                    for (let bx = 0; bx < cols; bx++) {
+                        let suma = 0, cuenta = 0;
+                        const y0 = by * tamBloque, y1 = Math.min(h, y0 + tamBloque);
+                        const x0 = bx * tamBloque, x1 = Math.min(w, x0 + tamBloque);
+                        for (let y = y0; y < y1; y += 2) {
+                            for (let x = x0; x < x1; x += 2) {
+                                suma += nitido[y * w + x];
+                                cuenta++;
+                            }
+                        }
+                        mediasBloque[by * cols + bx] = cuenta > 0 ? (suma / cuenta) : 128;
+                    }
                 }
 
                 const canvasNorm = document.createElement('canvas');
                 canvasNorm.width = w;
                 canvasNorm.height = h;
                 const ctxNorm = canvasNorm.getContext('2d');
-                ctxNorm.fillStyle = '#ffffff';
-                ctxNorm.fillRect(0, 0, w, h);
-                ctxNorm.drawImage(img, 0, 0, w, h);
-
-                const imgData = ctxNorm.getImageData(0, 0, w, h);
-                const data = imgData.data;
-
-                let sumaGris = 0;
-                for (let i = 0; i < data.length; i += 4) {
-                    sumaGris += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-                }
-                const media = sumaGris / (data.length / 4);
+                const outNorm = ctxNorm.createImageData(w, h);
 
                 const canvasInv = document.createElement('canvas');
                 canvasInv.width = w;
                 canvasInv.height = h;
                 const ctxInv = canvasInv.getContext('2d');
-                const imgDataInv = ctxInv.createImageData(w, h);
-                const dataInv = imgDataInv.data;
+                const outInv = ctxInv.createImageData(w, h);
 
-                for (let i = 0; i < data.length; i += 4) {
-                    const gris = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                for (let y = 0; y < h; y++) {
+                    const by = Math.min(filas - 1, Math.floor(y / tamBloque));
+                    for (let x = 0; x < w; x++) {
+                        const bx = Math.min(cols - 1, Math.floor(x / tamBloque));
+                        const idx = y * w + x;
+                        const p = idx * 4;
+                        const val = nitido[idx] || grisArr[idx];
+                        const mediaLocal = mediasBloque[by * cols + bx];
 
-                    const normVal = Math.max(0, Math.min(255, ((gris - media) * 1.7) + 128));
-                    data[i] = data[i + 1] = data[i + 2] = normVal;
+                        const diff = val - mediaLocal;
+                        const normFinal = Math.max(0, Math.min(255, 135 + diff * 2.1));
+                        outNorm.data[p] = outNorm.data[p + 1] = outNorm.data[p + 2] = normFinal;
+                        outNorm.data[p + 3] = 255;
 
-                    const invGris = 255 - gris;
-                    const invVal = Math.max(0, Math.min(255, ((invGris - (255 - media)) * 1.7) + 128));
-                    dataInv[i] = dataInv[i + 1] = dataInv[i + 2] = invVal;
-                    dataInv[i + 3] = 255;
+                        const invFinal = Math.max(0, Math.min(255, 135 - diff * 2.1));
+                        outInv.data[p] = outInv.data[p + 1] = outInv.data[p + 2] = invFinal;
+                        outInv.data[p + 3] = 255;
+                    }
                 }
 
-                ctxNorm.putImageData(imgData, 0, 0);
-                ctxInv.putImageData(imgDataInv, 0, 0);
+                ctxNorm.putImageData(outNorm, 0, 0);
+                ctxInv.putImageData(outInv, 0, 0);
 
                 resolve({
-                    normal: canvasNorm.toDataURL('image/jpeg', 0.95),
-                    invertida: canvasInv.toDataURL('image/jpeg', 0.95)
+                    normal: canvasNorm.toDataURL('image/png'),
+                    invertida: canvasInv.toDataURL('image/png')
                 });
             };
             img.onerror = () => resolve({ normal: origenImagen, invertida: null });
@@ -491,8 +563,9 @@
         estadoEl.style.background = '#fef3c7';
         estadoEl.style.color = '#92400e';
         estadoEl.style.borderColor = '#fcd34d';
-        estadoEl.textContent = '⏳ Optimizando imagen macro...';
+        estadoEl.textContent = '⏳ Aplicando filtro de nitidez y contraste local...';
 
+        let worker = null;
         try {
             if (typeof Tesseract === 'undefined') {
                 throw new Error('El motor OCR aún está cargando. Espera 2 segundos e inténtalo de nuevo.');
@@ -500,7 +573,7 @@
 
             const versiones = await generarVersionesImagen(imagenBlob);
 
-            const resNorm = await Tesseract.recognize(versiones.normal, 'spa', {
+            worker = await Tesseract.createWorker('spa', 1, {
                 logger: m => {
                     if (m.status === 'recognizing text') {
                         const pct = Math.round(m.progress * 100);
@@ -508,13 +581,18 @@
                     }
                 }
             });
+            await worker.setParameters({
+                tessedit_pageseg_mode: '6',
+                preserve_interword_spaces: '1'
+            });
 
+            const resNorm = await worker.recognize(versiones.normal);
             let textoCombinado = resNorm.data.text;
             let rellenados = rellenarCamposDesdeTexto(textoCombinado, false);
 
             if (rellenados < 6 && versiones.invertida) {
-                estadoEl.textContent = '⏳ Leyendo recuadros oscuros (pasada 2)...';
-                const resInv = await Tesseract.recognize(versiones.invertida, 'spa');
+                estadoEl.textContent = '⏳ Analizando recuadros oscuros (pasada 2)...';
+                const resInv = await worker.recognize(versiones.invertida);
                 textoCombinado += '\n--- RECUADROS OSCUROS ---\n' + resInv.data.text;
                 rellenados = rellenarCamposDesdeTexto(textoCombinado, true);
             }
@@ -538,6 +616,10 @@
             estadoEl.style.color = '#991b1b';
             estadoEl.style.borderColor = '#fca5a5';
             estadoEl.textContent = '❌ Error: ' + error.message;
+        } finally {
+            if (worker) {
+                await worker.terminate().catch(() => {});
+            }
         }
     }
     function limpiarNumeroUniversal(trozoTexto, maxPermitido, permitirDosDecimales = false, indiceColumna100 = 0) {
