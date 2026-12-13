@@ -35,13 +35,10 @@
         .caja-categoria select { width: 100%; padding: 8px; border-radius: 6px; border: 1.5px solid #94a3b8; font-size: 0.95rem; font-weight: 600; background: #fff; }
         .caja-extra-radio { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1; font-size: 0.88rem; }
         .nota-info { margin-top: 10px; padding: 8px 10px; background: #e0f2fe; border-left: 3px solid #0284c7; border-radius: 4px; font-size: 0.82rem; color: #0c4a6e; line-height: 1.35; }
-
         .caja-escaner { margin-bottom: 12px; }
         .grupo-botones-escaner { display: flex; gap: 8px; }
-        .btn-escanear { flex: 1; background: #0f172a; color: #ffffff; padding: 11px 14px; border-radius: 8px; font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; border: none; transition: background 0.2s; }
-        .btn-escanear:hover { background: #1e293b; }
+        .btn-escanear { flex: 1; background: #0f172a; color: #ffffff; padding: 11px 14px; border-radius: 8px; font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; border: none; }
         .btn-galeria { background: #334155; color: #ffffff; padding: 11px 12px; border-radius: 8px; font-size: 0.9rem; font-weight: 700; cursor: pointer; border: none; flex: 0.45; }
-        .btn-galeria:hover { background: #475569; }
         .estado-ocr { display: none; margin-top: 8px; padding: 8px 12px; border-radius: 6px; font-size: 0.84rem; font-weight: 600; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; text-align: center; }
         .debug-ocr { display: none; margin-top: 6px; font-size: 0.75rem; color: #475569; background: #f1f5f9; padding: 8px; border-radius: 6px; border: 1px solid #cbd5e1; white-space: pre-wrap; max-height: 120px; overflow-y: auto; }
 
@@ -50,7 +47,7 @@
         .btn-cerrar-cam { background: #ef4444; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; font-weight: 700; cursor: pointer; flex: 0; }
         .visor-wrapper { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; margin: 12px 0; border-radius: 12px; background: #000; }
         #video-macro { width: 100%; height: 100%; object-fit: cover; }
-        .guia-encuadre { position: absolute; width: 86%; height: 52%; border: 3px solid #22c55e; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55); pointer-events: none; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; }
+        .guia-encuadre { position: absolute; width: 88%; height: 55%; border: 3px solid #22c55e; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55); pointer-events: none; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; }
         .guia-texto { background: rgba(0, 0, 0, 0.7); color: #bbf7d0; font-size: 0.78rem; padding: 3px 8px; border-radius: 4px; font-weight: 600; }
         .camara-controles { display: flex; gap: 10px; }
         .btn-zoom { background: #1e293b; color: #38bdf8; border: 1.5px solid #38bdf8; border-radius: 10px; padding: 14px; font-weight: 800; font-size: 0.95rem; flex: 0.45; cursor: pointer; }
@@ -81,7 +78,6 @@
         .botones { display: flex; gap: 10px; margin-top: 16px; }
         button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; }
         .btn-calcular { background: #0284c7; color: white; }
-        .btn-calcular:hover { background: #0369a1; }
         .btn-limpiar { background: #e2e8f0; color: #475569; flex: 0.4; }
 
         .tarjeta-resultado { margin-top: 22px; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; display: none; background: #ffffff; }
@@ -103,7 +99,6 @@
 <body>
 <div class="contenedor">
     <h1>Calculadora Nutri-Score <span id="anio-actual"></span></h1>
-
     <div class="logo-wrapper">
         <div class="nutri-badge">
             <div class="nutri-titulo">NUTRI-SCORE</div>
@@ -118,7 +113,6 @@
     </div>
 
     <form id="form-nutriscore" onsubmit="calcularNutriScore(event)">
-        
         <div class="caja-categoria">
             <label for="categoria" style="display:block; font-size:0.85rem; font-weight:700; margin-bottom:6px; color:#334155;">Categoría del producto:</label>
             <select id="categoria" onchange="cambiarCategoria()">
@@ -130,45 +124,29 @@
                 <option value="carne">Carne roja y derivados</option>
                 <option value="grasas">Aceites, grasas, mantequilla, frutos secos</option>
             </select>
-
             <div class="nota-info" id="nota-bebida" style="display:none;">
                 <strong>ⓘ</strong> Para preparados solubles como Cola-Cao, Nesquick, café soluble, etc., cambie el selector a "Alimentos solubles" e introduzca valores por 100 g de producto en seco (el polvo). Yogures bebibles "Alimento general".
             </div>
-
             <div class="nota-info" id="nota-decimales" style="display:block;">
                 <strong>ⓘ</strong> Para poner 0 g de algún campo de los valores nutricionales, escriba 0.0 en el campo. Recuerde usar el punto decimal (.) en vez de la coma decimal (,). Para yogures, kéfires, etc., use "Alimento general".
             </div>
-
             <div class="caja-extra-radio" id="caja-edulcorantes">
                 <span style="font-weight:700; color:#1e293b; display:block; margin-bottom:6px;">¿Contiene edulcorantes? (Obligatorio en bebidas)</span>
-                <label style="margin-right:16px; font-weight:600; cursor:pointer;">
-                    <input type="radio" name="edulcorantes" value="si"> Sí
-                </label>
-                <label style="font-weight:600; cursor:pointer;">
-                    <input type="radio" name="edulcorantes" value="no"> No
-                </label>
+                <label style="margin-right:16px; font-weight:600; cursor:pointer;"><input type="radio" name="edulcorantes" value="si"> Sí</label>
+                <label style="font-weight:600; cursor:pointer;"><input type="radio" name="edulcorantes" value="no"> No</label>
             </div>
-
             <div class="caja-extra-radio" id="caja-gas">
                 <span style="font-weight:700; color:#1e293b; display:block; margin-bottom:6px;">¿Contiene gas carbónico? (Obligatorio en agua)</span>
-                <label style="margin-right:16px; font-weight:600; cursor:pointer;">
-                    <input type="radio" name="gas" value="si" onchange="calcularNutriScore(event)"> Sí
-                </label>
-                <label style="font-weight:600; cursor:pointer;">
-                    <input type="radio" name="gas" value="no" onchange="calcularNutriScore(event)"> No
-                </label>
+                <label style="margin-right:16px; font-weight:600; cursor:pointer;"><input type="radio" name="gas" value="si" onchange="calcularNutriScore(event)"> Sí</label>
+                <label style="font-weight:600; cursor:pointer;"><input type="radio" name="gas" value="no" onchange="calcularNutriScore(event)"> No</label>
             </div>
         </div>
 
         <div class="caja-escaner" id="bloque-escaner">
-            <input type="file" id="input-foto-tabla" accept="image/*" style="display:none;" onchange="procesarFotoTabla(event)">
+            <input type="file" id="input-foto-tabla" accept="image/*" capture="environment" style="display:none;" onchange="procesarFotoTabla(event)">
             <div class="grupo-botones-escaner">
-                <button type="button" class="btn-escanear" onclick="abrirCamaraMacro()">
-                    🔬 Foto Macro a tabla
-                </button>
-                <button type="button" class="btn-galeria" onclick="document.getElementById('input-foto-tabla').click()">
-                    📁 Galería
-                </button>
+                <button type="button" class="btn-escanear" onclick="abrirCamaraMacro()">🔬 Foto Macro</button>
+                <button type="button" class="btn-galeria" onclick="document.getElementById('input-foto-tabla').click()">📷 Foto Normal</button>
             </div>
             <div class="estado-ocr" id="estado-ocr"></div>
             <details id="detalles-ocr" style="display:none; margin-top:6px;">
@@ -202,75 +180,46 @@
                 <div class="fila-tabla">
                     <span class="negrita">Valor energético</span>
                     <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
-                        <div class="caja-input">
-                            <input type="number" id="energia" step="any" min="0" required placeholder="" oninput="sincronizarEnergia('kj')">
-                            <span class="unidad">kJ</span>
-                        </div>
-                        <div class="caja-input">
-                            <input type="number" id="energia-kcal" step="any" min="0" required placeholder="" oninput="sincronizarEnergia('kcal')">
-                            <span class="unidad">kcal</span>
-                        </div>
+                        <div class="caja-input"><input type="number" id="energia" step="any" min="0" required oninput="sincronizarEnergia('kj')"><span class="unidad">kJ</span></div>
+                        <div class="caja-input"><input type="number" id="energia-kcal" step="any" min="0" required oninput="sincronizarEnergia('kcal')"><span class="unidad">kcal</span></div>
                     </div>
                 </div>
                 <div class="fila-tabla fila-sin-borde">
                     <span class="negrita">Grasas</span>
-                    <div class="caja-input">
-                        <input type="number" id="grasas-totales" step="any" min="0" placeholder="">
-                        <span class="unidad">g</span>
-                    </div>
+                    <div class="caja-input"><input type="number" id="grasas-totales" step="any" min="0"><span class="unidad">g</span></div>
                 </div>
                 <div class="fila-tabla fila-sub">
                     <span>de las cuales:<br><span class="sangria">• Saturadas</span></span>
-                    <div class="caja-input">
-                        <input type="number" id="grasas-sat" step="any" min="0" required placeholder="">
-                        <span class="unidad">g</span>
-                    </div>
+                    <div class="caja-input"><input type="number" id="grasas-sat" step="any" min="0" required><span class="unidad">g</span></div>
                 </div>
                 <div class="fila-tabla fila-sin-borde">
                     <span class="negrita">Hidratos de carbono</span>
-                    <div class="caja-input">
-                        <input type="number" id="hidratos" step="any" min="0" placeholder="">
-                        <span class="unidad">g</span>
-                    </div>
+                    <div class="caja-input"><input type="number" id="hidratos" step="any" min="0"><span class="unidad">g</span></div>
                 </div>
                 <div class="fila-tabla fila-sub">
                     <span>de los cuales:<br><span class="sangria">• Azúcares</span></span>
-                    <div class="caja-input">
-                        <input type="number" id="azucares" step="any" min="0" required placeholder="">
-                        <span class="unidad">g</span>
-                    </div>
+                    <div class="caja-input"><input type="number" id="azucares" step="any" min="0" required><span class="unidad">g</span></div>
                 </div>
                 <div class="fila-tabla">
                     <span class="negrita">Proteínas *</span>
-                    <div class="caja-input">
-                        <input type="number" id="proteinas" step="any" min="0" required placeholder="">
-                        <span class="unidad">g</span>
-                    </div>
+                    <div class="caja-input"><input type="number" id="proteinas" step="any" min="0" required><span class="unidad">g</span></div>
                 </div>
                 <div class="fila-tabla">
                     <span class="negrita">Sal</span>
-                    <div class="caja-input">
-                        <input type="number" id="sal" step="any" min="0" required placeholder="">
-                        <span class="unidad">g</span>
-                    </div>
+                    <div class="caja-input"><input type="number" id="sal" step="any" min="0" required><span class="unidad">g</span></div>
                 </div>
             </div>
         </div>
+
         <div class="extra-nutriscore" id="bloque-extra">
             <div class="extra-titulo">Datos adicionales obligatorios</div>
             <div class="fila-extra">
                 <label for="fibra">Fibra alimentaria</label>
-                <div class="caja-input">
-                    <input type="number" id="fibra" step="any" min="0" required placeholder="">
-                    <span class="unidad">g</span>
-                </div>
+                <div class="caja-input"><input type="number" id="fibra" step="any" min="0" required><span class="unidad">g</span></div>
             </div>
             <div class="fila-extra" style="margin-bottom:0;">
                 <label for="fvl">Frutas, verduras y legumbres</label>
-                <div class="caja-input">
-                    <input type="number" id="fvl" step="any" min="0" max="100" required placeholder="">
-                    <span class="unidad">%</span>
-                </div>
+                <div class="caja-input"><input type="number" id="fvl" step="any" min="0" max="100" required><span class="unidad">%</span></div>
             </div>
         </div>
 
@@ -288,20 +237,14 @@
         <div class="cuerpo-desglose">
             <h3>Desglose de Puntuación</h3>
             <div class="bloque-puntos">
-                <div class="titulo-bloque texto-negativo">
-                    <span>Puntos Negativos (N)</span>
-                    <span id="total-n">0 pts</span>
-                </div>
+                <div class="titulo-bloque texto-negativo"><span>Puntos Negativos (N)</span><span id="total-n">0 pts</span></div>
                 <div class="linea-item"><span>Valor energético</span><span id="pt-energia">0</span></div>
                 <div class="linea-item"><span>Azúcares <small id="nota-edul" style="color:#dc2626;"></small></span><span id="pt-azucar">0</span></div>
                 <div class="linea-item"><span>Grasas saturadas</span><span id="pt-sat">0</span></div>
                 <div class="linea-item"><span>Sal</span><span id="pt-sal">0</span></div>
             </div>
             <div class="bloque-puntos">
-                <div class="titulo-bloque texto-positivo">
-                    <span>Puntos Positivos (P)</span>
-                    <span id="total-p">0 pts</span>
-                </div>
+                <div class="titulo-bloque texto-positivo"><span>Puntos Positivos (P)</span><span id="total-p">0 pts</span></div>
                 <div class="linea-item"><span>Proteínas <small id="nota-prot" style="color:#b45309;"></small></span><span id="pt-prot">0</span></div>
                 <div class="linea-item"><span>Fibra alimentaria</span><span id="pt-fibra">0</span></div>
                 <div class="linea-item"><span>Frutas, Verduras, Legumbres</span><span id="pt-fvl">0</span></div>
@@ -314,9 +257,7 @@
     </div>
 </div>
 <script>
-    let streamCamara = null;
-    let trackCamara = null;
-    let nivelZoomActual = 2;
+    let streamCamara = null, trackCamara = null, nivelZoomActual = 2;
 
     async function abrirCamaraMacro() {
         const modal = document.getElementById('modal-camara');
@@ -327,42 +268,28 @@
             document.getElementById('input-foto-tabla').click();
             return;
         }
-
         try {
             streamCamara = await navigator.mediaDevices.getUserMedia({
-                video: {
-                    facingMode: { ideal: 'environment' },
-                    width: { ideal: 3840 },
-                    height: { ideal: 2160 }
-                },
+                video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1440 } },
                 audio: false
             });
-
             video.srcObject = streamCamara;
             trackCamara = streamCamara.getVideoTracks()[0];
             modal.style.display = 'flex';
 
             if (trackCamara && typeof trackCamara.getCapabilities === 'function') {
                 const caps = trackCamara.getCapabilities();
-                const avanzadas = {};
-
-                if (caps.focusMode && caps.focusMode.includes('continuous')) {
-                    avanzadas.focusMode = 'continuous';
-                }
-                if (caps.focusDistance && typeof caps.focusDistance.min === 'number') {
-                    avanzadas.focusDistance = caps.focusDistance.min;
-                }
+                const adv = {};
+                if (caps.focusMode && caps.focusMode.includes('continuous')) adv.focusMode = 'continuous';
+                if (caps.focusDistance && typeof caps.focusDistance.min === 'number') adv.focusDistance = caps.focusDistance.min;
                 if (caps.zoom) {
                     nivelZoomActual = Math.min(2, caps.zoom.max);
-                    avanzadas.zoom = nivelZoomActual;
+                    adv.zoom = nivelZoomActual;
                     btnZoom.textContent = `🔍 Macro ${nivelZoomActual}x`;
                 } else {
                     btnZoom.style.display = 'none';
                 }
-
-                if (Object.keys(avanzadas).length > 0) {
-                    await trackCamara.applyConstraints({ advanced: [avanzadas] }).catch(() => {});
-                }
+                if (Object.keys(adv).length > 0) await trackCamara.applyConstraints({ advanced: [adv] }).catch(() => {});
             }
         } catch (err) {
             document.getElementById('input-foto-tabla').click();
@@ -373,18 +300,13 @@
         if (!trackCamara || typeof trackCamara.getCapabilities !== 'function') return;
         const caps = trackCamara.getCapabilities();
         if (!caps.zoom) return;
-
-        nivelZoomActual = (nivelZoomActual > 1) ? 1 : Math.min(2.5, caps.zoom.max);
+        nivelZoomActual = (nivelZoomActual > 1) ? 1 : Math.min(2.2, caps.zoom.max);
         document.getElementById('btn-zoom-macro').textContent = nivelZoomActual > 1 ? `🔍 Macro ${nivelZoomActual}x` : '🔍 Normal 1x';
         await trackCamara.applyConstraints({ advanced: [{ zoom: nivelZoomActual }] }).catch(() => {});
     }
 
     function cerrarCamaraMacro() {
-        if (streamCamara) {
-            streamCamara.getTracks().forEach(t => t.stop());
-            streamCamara = null;
-            trackCamara = null;
-        }
+        if (streamCamara) { streamCamara.getTracks().forEach(t => t.stop()); streamCamara = null; trackCamara = null; }
         document.getElementById('modal-camara').style.display = 'none';
     }
 
@@ -395,153 +317,48 @@
 
         const vRect = video.getBoundingClientRect();
         const gRect = guia.getBoundingClientRect();
-
         const videoRatio = video.videoWidth / video.videoHeight;
         const viewRatio = vRect.width / vRect.height;
 
-        let renderW, renderH, offsetX, offsetY;
+        let renderW, renderH, offsetX = 0, offsetY = 0;
         if (videoRatio > viewRatio) {
-            renderH = vRect.height;
-            renderW = renderH * videoRatio;
-            offsetX = (renderW - vRect.width) / 2;
-            offsetY = 0;
+            renderH = vRect.height; renderW = renderH * videoRatio; offsetX = (renderW - vRect.width) / 2;
         } else {
-            renderW = vRect.width;
-            renderH = renderW / videoRatio;
-            offsetX = 0;
-            offsetY = (renderH - vRect.height) / 2;
+            renderW = vRect.width; renderH = renderW / videoRatio; offsetY = (renderH - vRect.height) / 2;
         }
 
         const scaleX = video.videoWidth / renderW;
         const scaleY = video.videoHeight / renderH;
-
-        const margenW = gRect.width * 0.05;
-        const margenH = gRect.height * 0.05;
-
-        const cropX = Math.max(0, Math.round(((gRect.left - vRect.left - margenW) + offsetX) * scaleX));
-        const cropY = Math.max(0, Math.round(((gRect.top - vRect.top - margenH) + offsetY) * scaleY));
-        const cropW = Math.min(video.videoWidth - cropX, Math.round((gRect.width + margenW * 2) * scaleX));
-        const cropH = Math.min(video.videoHeight - cropY, Math.round((gRect.height + margenH * 2) * scaleY));
+        const cropX = Math.max(0, Math.round(((gRect.left - vRect.left) + offsetX) * scaleX));
+        const cropY = Math.max(0, Math.round(((gRect.top - vRect.top) + offsetY) * scaleY));
+        const cropW = Math.min(video.videoWidth - cropX, Math.round(gRect.width * scaleX));
+        const cropH = Math.min(video.videoHeight - cropY, Math.round(gRect.height * scaleY));
 
         const canvas = document.createElement('canvas');
-        canvas.width = cropW;
-        canvas.height = cropH;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
-
+        canvas.width = cropW; canvas.height = cropH;
+        canvas.getContext('2d').drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
         cerrarCamaraMacro();
 
-        canvas.toBlob((blob) => {
-            if (blob) {
-                ejecutarLecturaOCR(blob);
-            }
-        }, 'image/png');
+        canvas.toBlob(blob => { if (blob) ejecutarLecturaOCR(blob); }, 'image/jpeg', 0.95);
     }
-    function generarVersionesImagen(origenImagen) {
+
+    function generarImagenInvertida(origenImagen) {
         return new Promise((resolve) => {
             const img = new Image();
             img.onload = () => {
-                let w = img.width;
-                let h = img.height;
-                const minTarget = 1400;
-                const maxTarget = 2400;
-                if (w < minTarget && h < minTarget) {
-                    const esc = Math.min(2, minTarget / Math.max(w, h));
-                    w = Math.round(w * esc);
-                    h = Math.round(h * esc);
-                } else if (w > maxTarget || h > maxTarget) {
-                    const esc = maxTarget / Math.max(w, h);
-                    w = Math.round(w * esc);
-                    h = Math.round(h * esc);
-                }
-
                 const canvas = document.createElement('canvas');
-                canvas.width = w;
-                canvas.height = h;
+                canvas.width = img.width; canvas.height = img.height;
                 const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, w, h);
-                ctx.drawImage(img, 0, 0, w, h);
-
-                const imgData = ctx.getImageData(0, 0, w, h);
-                const src = imgData.data;
-                const grisArr = new Float32Array(w * h);
-
-                for (let i = 0, p = 0; i < src.length; i += 4, p++) {
-                    grisArr[p] = 0.299 * src[i] + 0.587 * src[i + 1] + 0.114 * src[i + 2];
+                ctx.drawImage(img, 0, 0);
+                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const d = imgData.data;
+                for (let i = 0; i < d.length; i += 4) {
+                    d[i] = 255 - d[i]; d[i + 1] = 255 - d[i + 1]; d[i + 2] = 255 - d[i + 2];
                 }
-
-                const nitido = new Float32Array(w * h);
-                for (let y = 1; y < h - 1; y++) {
-                    for (let x = 1; x < w - 1; x++) {
-                        const idx = y * w + x;
-                        const centro = grisArr[idx] * 5;
-                        const vecinos = grisArr[idx - 1] + grisArr[idx + 1] + grisArr[idx - w] + grisArr[idx + w];
-                        nitido[idx] = Math.max(0, Math.min(255, centro - vecinos));
-                    }
-                }
-
-                const tamBloque = Math.max(24, Math.round(w / 24));
-                const cols = Math.ceil(w / tamBloque);
-                const filas = Math.ceil(h / tamBloque);
-                const mediasBloque = new Float32Array(cols * filas);
-
-                for (let by = 0; by < filas; by++) {
-                    for (let bx = 0; bx < cols; bx++) {
-                        let suma = 0, cuenta = 0;
-                        const y0 = by * tamBloque, y1 = Math.min(h, y0 + tamBloque);
-                        const x0 = bx * tamBloque, x1 = Math.min(w, x0 + tamBloque);
-                        for (let y = y0; y < y1; y += 2) {
-                            for (let x = x0; x < x1; x += 2) {
-                                suma += nitido[y * w + x];
-                                cuenta++;
-                            }
-                        }
-                        mediasBloque[by * cols + bx] = cuenta > 0 ? (suma / cuenta) : 128;
-                    }
-                }
-
-                const canvasNorm = document.createElement('canvas');
-                canvasNorm.width = w;
-                canvasNorm.height = h;
-                const ctxNorm = canvasNorm.getContext('2d');
-                const outNorm = ctxNorm.createImageData(w, h);
-
-                const canvasInv = document.createElement('canvas');
-                canvasInv.width = w;
-                canvasInv.height = h;
-                const ctxInv = canvasInv.getContext('2d');
-                const outInv = ctxInv.createImageData(w, h);
-
-                for (let y = 0; y < h; y++) {
-                    const by = Math.min(filas - 1, Math.floor(y / tamBloque));
-                    for (let x = 0; x < w; x++) {
-                        const bx = Math.min(cols - 1, Math.floor(x / tamBloque));
-                        const idx = y * w + x;
-                        const p = idx * 4;
-                        const val = nitido[idx] || grisArr[idx];
-                        const mediaLocal = mediasBloque[by * cols + bx];
-
-                        const diff = val - mediaLocal;
-                        const normFinal = Math.max(0, Math.min(255, 135 + diff * 2.1));
-                        outNorm.data[p] = outNorm.data[p + 1] = outNorm.data[p + 2] = normFinal;
-                        outNorm.data[p + 3] = 255;
-
-                        const invFinal = Math.max(0, Math.min(255, 135 - diff * 2.1));
-                        outInv.data[p] = outInv.data[p + 1] = outInv.data[p + 2] = invFinal;
-                        outInv.data[p + 3] = 255;
-                    }
-                }
-
-                ctxNorm.putImageData(outNorm, 0, 0);
-                ctxInv.putImageData(outInv, 0, 0);
-
-                resolve({
-                    normal: canvasNorm.toDataURL('image/png'),
-                    invertida: canvasInv.toDataURL('image/png')
-                });
+                ctx.putImageData(imgData, 0, 0);
+                resolve(canvas.toDataURL('image/jpeg', 0.95));
             };
-            img.onerror = () => resolve({ normal: origenImagen, invertida: null });
+            img.onerror = () => resolve(null);
             img.src = URL.createObjectURL(origenImagen);
         });
     }
@@ -560,66 +377,46 @@
 
         estadoEl.style.display = 'block';
         detallesEl.style.display = 'none';
-        estadoEl.style.background = '#fef3c7';
-        estadoEl.style.color = '#92400e';
-        estadoEl.style.borderColor = '#fcd34d';
-        estadoEl.textContent = '⏳ Aplicando filtro de nitidez y contraste local...';
+        estadoEl.style.background = '#fef3c7'; estadoEl.style.color = '#92400e'; estadoEl.style.borderColor = '#fcd34d';
+        estadoEl.textContent = '⏳ Leyendo tabla nutricional...';
 
-        let worker = null;
         try {
-            if (typeof Tesseract === 'undefined') {
-                throw new Error('El motor OCR aún está cargando. Espera 2 segundos e inténtalo de nuevo.');
-            }
+            if (typeof Tesseract === 'undefined') throw new Error('El motor OCR está cargando. Espera 2 segundos.');
 
-            const versiones = await generarVersionesImagen(imagenBlob);
-
-            worker = await Tesseract.createWorker('spa', 1, {
+            const resNorm = await Tesseract.recognize(imagenBlob, 'spa', {
                 logger: m => {
                     if (m.status === 'recognizing text') {
-                        const pct = Math.round(m.progress * 100);
-                        estadoEl.textContent = `⏳ Leyendo tabla (${pct}%)...`;
+                        estadoEl.textContent = `⏳ Leyendo tabla (${Math.round(m.progress * 100)}%)...`;
                     }
                 }
             });
-            await worker.setParameters({
-                tessedit_pageseg_mode: '6',
-                preserve_interword_spaces: '1'
-            });
 
-            const resNorm = await worker.recognize(versiones.normal);
             let textoCombinado = resNorm.data.text;
             let rellenados = rellenarCamposDesdeTexto(textoCombinado, false);
 
-            if (rellenados < 6 && versiones.invertida) {
-                estadoEl.textContent = '⏳ Analizando recuadros oscuros (pasada 2)...';
-                const resInv = await worker.recognize(versiones.invertida);
-                textoCombinado += '\n--- RECUADROS OSCUROS ---\n' + resInv.data.text;
-                rellenados = rellenarCamposDesdeTexto(textoCombinado, true);
+            if (rellenados < 6) {
+                estadoEl.textContent = '⏳ Leyendo recuadros oscuros (pasada 2)...';
+                const imgInv = await generarImagenInvertida(imagenBlob);
+                if (imgInv) {
+                    const resInv = await Tesseract.recognize(imgInv, 'spa');
+                    textoCombinado += '\n--- RECUADROS OSCUROS ---\n' + resInv.data.text;
+                    rellenados = rellenarCamposDesdeTexto(textoCombinado, true);
+                }
             }
 
             debugEl.textContent = textoCombinado.trim() || '(Sin texto legible)';
             detallesEl.style.display = 'block';
 
             if (rellenados > 0) {
-                estadoEl.style.background = '#dcfce7';
-                estadoEl.style.color = '#166534';
-                estadoEl.style.borderColor = '#86efac';
-                estadoEl.textContent = `✅ Tabla leída (${rellenados} campos). Rellena frutas/verduras y revisa.`;
+                estadoEl.style.background = '#dcfce7'; estadoEl.style.color = '#166534'; estadoEl.style.borderColor = '#86efac';
+                estadoEl.textContent = `✅ Tabla leída (${rellenados} datos). Rellena frutas/verduras y revisa.`;
             } else {
-                estadoEl.style.background = '#fee2e2';
-                estadoEl.style.color = '#991b1b';
-                estadoEl.style.borderColor = '#fca5a5';
-                estadoEl.textContent = '⚠️ No se reconocieron los números. Encuadra bien la tabla e inténtalo de nuevo.';
+                estadoEl.style.background = '#fee2e2'; estadoEl.style.color = '#991b1b'; estadoEl.style.borderColor = '#fca5a5';
+                estadoEl.textContent = '⚠️ No se reconocieron los números. Revisa "Ver texto detectado".';
             }
         } catch (error) {
-            estadoEl.style.background = '#fee2e2';
-            estadoEl.style.color = '#991b1b';
-            estadoEl.style.borderColor = '#fca5a5';
+            estadoEl.style.background = '#fee2e2'; estadoEl.style.color = '#991b1b'; estadoEl.style.borderColor = '#fca5a5';
             estadoEl.textContent = '❌ Error: ' + error.message;
-        } finally {
-            if (worker) {
-                await worker.terminate().catch(() => {});
-            }
         }
     }
     function limpiarNumeroUniversal(trozoTexto, maxPermitido, permitirDosDecimales = false, indiceColumna100 = 0) {
@@ -630,21 +427,12 @@
             .replace(/(\d)\s*[.,·]\s*(\d)/g, '$1.$2')
             .replace(/[<>~≈]/g, ' ');
 
-        if (/\b(?:trazas|vest[íi]gios|traces)\b/i.test(limpio)) {
-            return 0;
-        }
-
-        if (/^\s*0\s*9\b/.test(limpio)) {
-            return 0;
-        }
+        if (/\b(?:trazas|vest[íi]gios|traces)\b/i.test(limpio) || /^\s*0\s*9\b/.test(limpio)) return 0;
 
         limpio = limpio.replace(/(\d+(?:\.\d+)?)\s+9\b/g, '$1g');
-        if (permitirDosDecimales) {
-            limpio = limpio.replace(/(\d+\.\d{2})9\b/g, '$1g');
-            limpio = limpio.replace(/(\d+\.\d)9\b/g, '$1g');
-        } else {
-            limpio = limpio.replace(/(\d+\.\d{1,2})9\b/g, '$1g');
-        }
+        limpio = permitirDosDecimales
+            ? limpio.replace(/(\d+\.\d{1,2})9\b/g, '$1g')
+            : limpio.replace(/(\d+\.\d{1,2})9\b/g, '$1g');
         limpio = limpio.replace(/(\d+\.\d{1,2})9\s*g\b/gi, '$1g');
 
         const candidatos = [];
@@ -655,24 +443,16 @@
             const unidad = (m[2] || '').toLowerCase();
             if (isNaN(val)) continue;
 
-            if (unidad === 'mg') {
-                val = parseFloat((val / 1000).toFixed(4));
-            } else if (val > maxPermitido && String(val).endsWith('9')) {
+            if (unidad === 'mg') val = parseFloat((val / 1000).toFixed(4));
+            else if (val > maxPermitido && String(val).endsWith('9')) {
                 const sinNueve = parseFloat(String(val).slice(0, -1));
                 if (!isNaN(sinNueve) && sinNueve <= maxPermitido) val = sinNueve;
             }
-
-            if (val <= maxPermitido) {
-                candidatos.push({ val, tieneUnidad: Boolean(unidad) });
-            }
+            if (val <= maxPermitido) candidatos.push({ val, tieneUnidad: Boolean(unidad) });
         }
 
         if (candidatos.length === 0) return null;
-
-        if (indiceColumna100 === 1 && candidatos.length >= 2) {
-            return candidatos[1].val;
-        }
-
+        if (indiceColumna100 === 1 && candidatos.length >= 2) return candidatos[1].val;
         const conUnidad = candidatos.find(c => c.tieneUnidad);
         return conUnidad ? conUnidad.val : candidatos[0].val;
     }
@@ -682,24 +462,16 @@
             /[;•]\s*(?=(?:valor\s+energ|energ[íi]a|energia|energy|grasas|l[íi]pidos|fat|de\s+las\s+cuales|das\s+quais|saturadas|saturates|hidratos|carbohidratos|carbohydrate|de\s+los\s+cuales|dos\s+quais|az[úu]cares|a[çc][úu]cares|sugars|fibra|fibre|fiber|prote[íi]nas?|protein|sal\b|salt\b))/gi,
             '\n'
         );
-
-        const lineas = textoSegmentado
-            .split(/\r?\n/)
-            .map(l => l.trim())
-            .filter(l => l.length > 0);
-
+        const lineas = textoSegmentado.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
         const textoCompletoLower = lineas.join(' ').toLowerCase();
 
         let indiceColumna100 = 0;
         const pos100 = textoCompletoLower.search(/(?:por\s*100|\/\s*100|\b100\s*(?:g|ml)\b)/);
         const posPorcion = textoCompletoLower.search(/(?:por\s*(?:raci[óo]n|porci[óo]n|unidade|unidad)|per\s*serving)/);
-        if (pos100 !== -1 && posPorcion !== -1 && posPorcion < pos100) {
-            indiceColumna100 = 1;
-        }
+        if (pos100 !== -1 && posPorcion !== -1 && posPorcion < pos100) indiceColumna100 = 1;
 
         let contador = 0;
-
-        const patronesNutrientes = [
+        const patrones = [
             '(?:valor\\s+energ[ée]tico|declara[çc][ãa]o\\s+nutricional|energ[íi]a|energia|energy|[ée]nergie|calor[íi]as)',
             '(?:grasas(?:\\s+totales)?|l[íi]pidos|materia\\s+grasa|fat|total\\s+fat|mati[èe]res\\s+grasses)',
             '(?:(?:de\\s+las\\s+cuales|das\\s+quais|of\\s+which|dont)\\s*:?\\s*)?(?:[áa]cidos\\s+grasos\\s+|g\\.\\s*)?(?:saturadas|saturados|saturates|saturated|satur[ée]s)',
@@ -709,39 +481,31 @@
             '(?:prote[íi]nas?|protein|proteins|prot[ée]ines)',
             '(?:\\bsal\\b|\\bsalt\\b|\\bsel\\b)'
         ];
-        const regexCualquierNutriente = new RegExp('^(?:' + patronesNutrientes.join('|') + ')', 'i');
-        const regexCorteSiguienteNutriente = new RegExp('(?:' + patronesNutrientes.join('|') + ')', 'i');
+        const regexCualquiera = new RegExp('^(?:' + patrones.join('|') + ')', 'i');
+        const regexCorte = new RegExp('(?:' + patrones.join('|') + ')', 'i');
 
-        function marcarInput(idInput, valor) {
-            const input = document.getElementById(idInput);
+        function marcarInput(id, valor) {
+            const input = document.getElementById(id);
             input.value = valor;
             input.classList.add('autocompletado');
             setTimeout(() => input.classList.remove('autocompletado'), 4500);
         }
 
-        function buscarEnLineas(regexEtiqueta, regexExcluir, maxVal, permitirDosDecimales = false) {
+        function buscar(regexEtiqueta, regexExcluir, maxVal, dosDecimales = false) {
             for (let i = 0; i < lineas.length; i++) {
-                const lineaLower = lineas[i].toLowerCase();
-                if (regexExcluir && regexExcluir.test(lineaLower)) continue;
-
-                const match = lineaLower.match(regexEtiqueta);
+                const l = lineas[i].toLowerCase();
+                if (regexExcluir && regexExcluir.test(l)) continue;
+                const match = l.match(regexEtiqueta);
                 if (match) {
-                    let restoMismaLinea = lineaLower.slice(match.index + match[0].length);
-
-                    const corte = restoMismaLinea.search(regexCorteSiguienteNutriente);
-                    if (corte !== -1) {
-                        restoMismaLinea = restoMismaLinea.slice(0, corte);
-                    }
-
-                    let num = limpiarNumeroUniversal(restoMismaLinea, maxVal, permitirDosDecimales, indiceColumna100);
+                    let resto = l.slice(match.index + match[0].length);
+                    const corte = resto.search(regexCorte);
+                    if (corte !== -1) resto = resto.slice(0, corte);
+                    let num = limpiarNumeroUniversal(resto, maxVal, dosDecimales, indiceColumna100);
                     if (num !== null) return num;
 
-                    if (i + 1 < lineas.length) {
-                        const sigLinea = lineas[i + 1].toLowerCase();
-                        if (!regexCualquierNutriente.test(sigLinea)) {
-                            num = limpiarNumeroUniversal(sigLinea, maxVal, permitirDosDecimales, indiceColumna100);
-                            if (num !== null) return num;
-                        }
+                    if (i + 1 < lineas.length && !regexCualquiera.test(lineas[i + 1].toLowerCase())) {
+                        num = limpiarNumeroUniversal(lineas[i + 1].toLowerCase(), maxVal, dosDecimales, indiceColumna100);
+                        if (num !== null) return num;
                     }
                 }
             }
@@ -750,184 +514,97 @@
         for (let i = 0; i < lineas.length; i++) {
             const l = lineas[i].toLowerCase();
             if (/(?:valor\s+energ|energ[íi]a|energia|energy|[ée]nergie|calor[íi]as)/i.test(l)) {
-                const bloqueEne = (l + ' ' + (lineas[i + 1] || '') + ' ' + (lineas[i + 2] || ''))
-                    .toLowerCase()
-                    .replace(/(\d)\s*[.,]\s*(\d)/g, '$1.$2');
-
-                const matchesKj = [...bloqueEne.matchAll(/(\d+(?:\.\d+)?)\s*k\s*[j1i]/gi)];
-                const matchesKcal = [...bloqueEne.matchAll(/(\d+(?:\.\d+)?)\s*k\s*cal/gi)];
-
-                if (matchesKj.length > 0) {
-                    const idx = (indiceColumna100 === 1 && matchesKj.length >= 2) ? 1 : 0;
-                    const valKj = parseFloat(matchesKj[idx][1]);
-                    if (!isNaN(valKj)) {
-                        marcarInput('energia', valKj);
-                        sincronizarEnergia('kj');
-                        contador++;
-                        break;
-                    }
-                } else if (matchesKcal.length > 0) {
-                    const idx = (indiceColumna100 === 1 && matchesKcal.length >= 2) ? 1 : 0;
-                    const valKcal = parseFloat(matchesKcal[idx][1]);
-                    if (!isNaN(valKcal)) {
-                        marcarInput('energia-kcal', valKcal);
-                        sincronizarEnergia('kcal');
-                        contador++;
-                        break;
-                    }
+                const bloque = (l + ' ' + (lineas[i + 1] || '') + ' ' + (lineas[i + 2] || '')).toLowerCase().replace(/(\d)\s*[.,]\s*(\d)/g, '$1.$2');
+                const mKj = [...bloque.matchAll(/(\d+(?:\.\d+)?)\s*k\s*[j1i]/gi)];
+                const mKcal = [...bloque.matchAll(/(\d+(?:\.\d+)?)\s*k\s*cal/gi)];
+                if (mKj.length > 0) {
+                    const val = parseFloat(mKj[(indiceColumna100 === 1 && mKj.length >= 2) ? 1 : 0][1]);
+                    if (!isNaN(val)) { marcarInput('energia', val); sincronizarEnergia('kj'); contador++; break; }
+                } else if (mKcal.length > 0) {
+                    const val = parseFloat(mKcal[(indiceColumna100 === 1 && mKcal.length >= 2) ? 1 : 0][1]);
+                    if (!isNaN(val)) { marcarInput('energia-kcal', val); sincronizarEnergia('kcal'); contador++; break; }
                 }
             }
         }
 
-        const vGrasas = buscarEnLineas(
-            /(?:grasas(?:\s+totales)?|l[íi]pidos|materia\s+grasa|total\s+fat|\bfat\b|mati[èe]res\s+grasses)/i,
-            /saturad|saturat|satur[ée]/i,
-            100,
-            false
-        );
+        const vGrasas = buscar(/(?:grasas(?:\s+totales)?|l[íi]pidos|materia\s+grasa|total\s+fat|\bfat\b|mati[èe]res\s+grasses)/i, /saturad|saturat|satur[ée]/i, 100);
         if (vGrasas !== null) { marcarInput('grasas-totales', vGrasas); contador++; }
 
-        const vSat = buscarEnLineas(
-            /(?:saturadas|saturados|saturates|saturated|satur[ée]s)/i,
-            null,
-            100,
-            false
-        );
+        const vSat = buscar(/(?:saturadas|saturados|saturates|saturated|satur[ée]s)/i, null, 100);
         if (vSat !== null) { marcarInput('grasas-sat', vSat); contador++; }
 
-        const vHidratos = buscarEnLineas(
-            /(?:hidratos(?:\s+de\s+carbono)?|h\.\s*(?:de\s*)?carbono|carbohidratos|carbohydrates?|glucides)/i,
-            /az[úu]car|a[çc][úu]car|sugar|sucre/i,
-            100,
-            false
-        );
+        const vHidratos = buscar(/(?:hidratos(?:\s+de\s+carbono)?|h\.\s*(?:de\s*)?carbono|carbohidratos|carbohydrates?|glucides)/i, /az[úu]car|a[çc][úu]car|sugar|sucre/i, 100);
         if (vHidratos !== null) { marcarInput('hidratos', vHidratos); contador++; }
 
-        const vAzucar = buscarEnLineas(
-            /(?:az[úu]cares|a[çc][úu]cares|sugars|sucres)/i,
-            null,
-            100,
-            false
-        );
+        const vAzucar = buscar(/(?:az[úu]cares|a[çc][úu]cares|sugars|sucres)/i, null, 100);
         if (vAzucar !== null) { marcarInput('azucares', vAzucar); contador++; }
 
-        const vProt = buscarEnLineas(
-            /(?:prote[íi]nas?|proteins?|prot[ée]ines)/i,
-            null,
-            100,
-            false
-        );
+        const vProt = buscar(/(?:prote[íi]nas?|proteins?|prot[ée]ines)/i, null, 100);
         if (vProt !== null) { marcarInput('proteinas', vProt); contador++; }
 
-        const vSal = buscarEnLineas(
-            /(?:\bsal\b|\bsalt\b|\bsel\b)/i,
-            null,
-            100,
-            true
-        );
+        const vSal = buscar(/(?:\bsal\b|\bsalt\b|\bsel\b)/i, null, 100, true);
         if (vSal !== null) { marcarInput('sal', vSal); contador++; }
 
-        const vFibra = buscarEnLineas(
-            /(?:fibra(?:\s+alimentaria|\s+alimentar|\s+diet[ée]tica)?|dietary\s+fiber|fibres?)/i,
-            null,
-            100,
-            false
-        );
-        if (vFibra !== null) {
-            marcarInput('fibra', vFibra);
-            contador++;
-        } else if (aplicarFibraCero && contador > 0) {
-            marcarInput('fibra', 0);
-        }
+        const vFibra = buscar(/(?:fibra(?:\s+alimentaria|\s+alimentar|\s+diet[ée]tica)?|dietary\s+fiber|fibres?)/i, null, 100);
+        if (vFibra !== null) { marcarInput('fibra', vFibra); contador++; }
+        else if (aplicarFibraCero && contador > 0) { marcarInput('fibra', 0); }
 
         return contador;
     }
 
     function iluminarLetra(letra) {
         ['A', 'B', 'C', 'D', 'E'].forEach(l => document.getElementById('box-' + l).classList.remove('activa'));
-        if (letra !== 'N') {
-            document.getElementById('box-' + letra).classList.add('activa');
-        }
+        if (letra !== 'N') document.getElementById('box-' + letra).classList.add('activa');
     }
 
     function cambiarCategoria() {
         const cat = document.getElementById('categoria').value;
-        const cajaEdul = document.getElementById('caja-edulcorantes');
-        const cajaGas = document.getElementById('caja-gas');
-        const notaBebida = document.getElementById('nota-bebida');
-        const notaDecimales = document.getElementById('nota-decimales');
-        const bloqueNutrientes = document.getElementById('bloque-nutrientes');
-        const bloqueExtra = document.getElementById('bloque-extra');
-        const bloqueEscaner = document.getElementById('bloque-escaner');
-        
-        const radiosEdul = document.getElementsByName('edulcorantes');
-        const radiosGas = document.getElementsByName('gas');
-        const camposObligatorios = ['energia', 'energia-kcal', 'grasas-sat', 'azucares', 'proteinas', 'sal', 'fibra', 'fvl'];
-
-        cajaEdul.style.display = 'none';
-        cajaGas.style.display = 'none';
-        notaBebida.style.display = 'none';
-        notaDecimales.style.display = 'none';
-        bloqueNutrientes.style.display = 'block';
-        bloqueExtra.style.display = 'block';
-        bloqueEscaner.style.display = 'block';
-        radiosEdul.forEach(r => { r.required = false; r.checked = false; });
-        radiosGas.forEach(r => { r.required = false; r.checked = false; });
+        const campos = ['energia', 'energia-kcal', 'grasas-sat', 'azucares', 'proteinas', 'sal', 'fibra', 'fvl'];
+        ['caja-edulcorantes', 'caja-gas', 'nota-bebida', 'nota-decimales'].forEach(id => document.getElementById(id).style.display = 'none');
+        ['bloque-nutrientes', 'bloque-extra', 'bloque-escaner'].forEach(id => document.getElementById(id).style.display = 'block');
+        document.getElementsByName('edulcorantes').forEach(r => { r.required = false; r.checked = false; });
+        document.getElementsByName('gas').forEach(r => { r.required = false; r.checked = false; });
 
         if (cat === 'agua') {
-            cajaGas.style.display = 'block';
-            bloqueNutrientes.style.display = 'none';
-            bloqueExtra.style.display = 'none';
-            bloqueEscaner.style.display = 'none';
-            radiosGas.forEach(r => r.required = true);
-            camposObligatorios.forEach(id => document.getElementById(id).required = false);
+            document.getElementById('caja-gas').style.display = 'block';
+            ['bloque-nutrientes', 'bloque-extra', 'bloque-escaner'].forEach(id => document.getElementById(id).style.display = 'none');
+            document.getElementsByName('gas').forEach(r => r.required = true);
+            campos.forEach(id => document.getElementById(id).required = false);
             document.getElementById('panel-desglose').style.display = 'none';
             iluminarLetra('N');
         } else {
-            camposObligatorios.forEach(id => document.getElementById(id).required = true);
+            campos.forEach(id => document.getElementById(id).required = true);
             if (cat === 'bebida') {
-                cajaEdul.style.display = 'block';
-                notaBebida.style.display = 'block';
-                radiosEdul.forEach(r => r.required = true);
+                document.getElementById('caja-edulcorantes').style.display = 'block';
+                document.getElementById('nota-bebida').style.display = 'block';
+                document.getElementsByName('edulcorantes').forEach(r => r.required = true);
             } else {
-                notaDecimales.style.display = 'block';
+                document.getElementById('nota-decimales').style.display = 'block';
             }
         }
     }
 
     function sincronizarEnergia(origen) {
-        const inputKj = document.getElementById('energia');
-        const inputKcal = document.getElementById('energia-kcal');
-        if (origen === 'kj') {
-            const kj = parseFloat(inputKj.value);
-            inputKcal.value = isNaN(kj) ? '' : Math.round(kj / 4.184);
-        } else {
-            const kcal = parseFloat(inputKcal.value);
-            inputKj.value = isNaN(kcal) ? '' : Math.round(kcal * 4.184);
-        }
+        const kj = document.getElementById('energia'), kcal = document.getElementById('energia-kcal');
+        if (origen === 'kj') kcal.value = isNaN(parseFloat(kj.value)) ? '' : Math.round(parseFloat(kj.value) / 4.184);
+        else kj.value = isNaN(parseFloat(kcal.value)) ? '' : Math.round(parseFloat(kcal.value) * 4.184);
     }
 
     function obtenerPuntos(valor, umbrales) {
-        let puntos = 0;
-        for (let i = 0; i < umbrales.length; i++) {
-            if (valor > umbrales[i]) puntos++;
-            else break;
-        }
-        return puntos;
+        let p = 0;
+        for (let i = 0; i < umbrales.length; i++) { if (valor > umbrales[i]) p++; else break; }
+        return p;
     }
-
     function calcularNutriScore(evento) {
         evento.preventDefault();
-
         const cat = document.getElementById('categoria').value;
-
         if (cat === 'agua') {
             const gasEl = document.querySelector('input[name="gas"]:checked');
             if (!gasEl) return;
-            const textoGas = gasEl.value === 'si' ? "(Agua con gas carbónico)" : "(Agua sin gas)";
-            mostrarResultado('A', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, textoGas, "");
+            mostrarResultado('A', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, gasEl.value === 'si' ? "(Agua con gas carbónico)" : "(Agua sin gas)", "");
             return;
         }
+
         const energia = parseFloat(document.getElementById('energia').value) || 0;
         const grasasTot = parseFloat(document.getElementById('grasas-totales').value);
         const grasasSat = parseFloat(document.getElementById('grasas-sat').value) || 0;
@@ -938,67 +615,46 @@
         const proteinas = parseFloat(document.getElementById('proteinas').value) || 0;
         const fvl = parseFloat(document.getElementById('fvl').value) || 0;
 
-        if (!isNaN(grasasTot) && grasasSat > grasasTot) {
-            alert("¡Dato imposible! Las grasas saturadas (" + grasasSat + "g) no pueden superar a las grasas totales (" + grasasTot + "g).");
-            return;
+        if (!isNaN(grasasTot) && grasasSat > grasasTot) { alert("¡Dato imposible! Las grasas saturadas no pueden superar a las grasas totales."); return; }
+        if (cat === 'grasas' && (isNaN(grasasTot) || grasasTot <= 0)) { alert("Para aceites, grasas o frutos secos es obligatorio rellenar las Grasas totales."); return; }
+        if (!isNaN(hidratos) && azucares > hidratos) { alert("¡Dato imposible! Los azúcares no pueden superar a los hidratos de carbono."); return; }
+        if ((isNaN(grasasTot) ? grasasSat : grasasTot) + (isNaN(hidratos) ? azucares : hidratos) + proteinas + fibra + sal > 100.5) {
+            alert("¡Dato imposible! La suma de nutrientes supera los 100g."); return;
         }
-        if (cat === 'grasas' && (isNaN(grasasTot) || grasasTot <= 0)) {
-            alert("Para aceites, grasas o frutos secos es obligatorio rellenar las Grasas totales.");
-            return;
-        }
-        if (!isNaN(hidratos) && azucares > hidratos) {
-            alert("¡Dato imposible! Los azúcares (" + azucares + "g) no pueden superar a los hidratos de carbono (" + hidratos + "g).");
-            return;
-        }
-        const sumaNutrientes = (isNaN(grasasTot) ? grasasSat : grasasTot) + (isNaN(hidratos) ? azucares : hidratos) + proteinas + fibra + sal;
-        if (sumaNutrientes > 100.5) {
-            alert("¡Dato imposible! La suma de nutrientes supera los 100g en una porción de 100g.");
-            return;
-        }
-        let pEne = 0, pSat = 0, pAzu = 0, pSal = 0, pEdul = 0;
-        let pFib = 0, pPro = 0, pFvl = 0;
 
-        const umbralesSal = new Array(0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6, 2.8, 3.0, 3.2, 3.4, 3.6, 3.8, 4.0);
-        const umbralesFibra = new Array(3.0, 4.1, 5.2, 6.3, 7.4);
+        let pEne = 0, pSat = 0, pAzu = 0, pSal = 0, pEdul = 0, pFib = 0, pPro = 0, pFvl = 0;
+        const uSal = new Array(0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6, 2.8, 3.0, 3.2, 3.4, 3.6, 3.8, 4.0);
+        const uFib = new Array(3.0, 4.1, 5.2, 6.3, 7.4);
 
         if (cat === 'bebida') {
             pEne = obtenerPuntos(energia, new Array(30, 90, 150, 210, 240, 270, 300, 330, 360, 390));
             pSat = obtenerPuntos(grasasSat, new Array(1, 2, 3, 4, 5, 6, 7, 8, 9, 10));
             pAzu = obtenerPuntos(azucares, new Array(0.5, 2, 3.5, 5, 6, 7, 8, 9, 10, 11));
-            pSal = obtenerPuntos(sal, umbralesSal);
+            pSal = obtenerPuntos(sal, uSal);
             const edulEl = document.querySelector('input[name="edulcorantes"]:checked');
             pEdul = (edulEl && edulEl.value === 'si') ? 4 : 0;
-
-            pFib = obtenerPuntos(fibra, umbralesFibra);
+            pFib = obtenerPuntos(fibra, uFib);
             pPro = obtenerPuntos(proteinas, new Array(1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3.0));
-            if (fvl > 80) pFvl = 6;
-            else if (fvl > 60) pFvl = 4;
-            else if (fvl > 40) pFvl = 2;
+            pFvl = fvl > 80 ? 6 : fvl > 60 ? 4 : fvl > 40 ? 2 : 0;
         } else if (cat === 'grasas') {
             pEne = obtenerPuntos(grasasSat * 37, new Array(120, 240, 360, 480, 600, 720, 840, 960, 1080, 1200));
-            const ratio = (grasasSat / grasasTot) * 100;
-            pSat = obtenerPuntos(ratio, new Array(10, 16, 22, 28, 34, 40, 46, 52, 58, 64));
+            pSat = obtenerPuntos((grasasSat / grasasTot) * 100, new Array(10, 16, 22, 28, 34, 40, 46, 52, 58, 64));
             pAzu = obtenerPuntos(azucares, new Array(3.4, 6.8, 10, 14, 17, 20, 24, 27, 31, 34, 37, 41, 44, 48, 51));
-            pSal = obtenerPuntos(sal, umbralesSal);
-
-            pFib = obtenerPuntos(fibra, umbralesFibra);
+            pSal = obtenerPuntos(sal, uSal);
+            pFib = obtenerPuntos(fibra, uFib);
             pPro = obtenerPuntos(proteinas, new Array(2.4, 4.8, 7.2, 9.6, 12, 14, 17));
-            if (fvl > 80) pFvl = 5;
-            else if (fvl > 60) pFvl = 2;
-            else if (fvl > 40) pFvl = 1;
+            pFvl = fvl > 80 ? 5 : fvl > 60 ? 2 : fvl > 40 ? 1 : 0;
         } else {
             pEne = obtenerPuntos(energia, new Array(335, 670, 1005, 1340, 1675, 2010, 2345, 2680, 3015, 3350));
             pSat = obtenerPuntos(grasasSat, new Array(1, 2, 3, 4, 5, 6, 7, 8, 9, 10));
             pAzu = obtenerPuntos(azucares, new Array(3.4, 6.8, 10, 14, 17, 20, 24, 27, 31, 34, 37, 41, 44, 48, 51));
-            pSal = obtenerPuntos(sal, umbralesSal);
-
-            pFib = obtenerPuntos(fibra, umbralesFibra);
+            pSal = obtenerPuntos(sal, uSal);
+            pFib = obtenerPuntos(fibra, uFib);
             pPro = obtenerPuntos(proteinas, new Array(2.4, 4.8, 7.2, 9.6, 12, 14, 17));
             if (cat === 'carne' && pPro > 2) pPro = 2;
-            if (fvl > 80) pFvl = 5;
-            else if (fvl > 60) pFvl = 2;
-            else if (fvl > 40) pFvl = 1;
+            pFvl = fvl > 80 ? 5 : fvl > 60 ? 2 : fvl > 40 ? 1 : 0;
         }
+
         const puntosN = pEne + pSat + pAzu + pSal + pEdul;
         let pProAplicada = pPro;
         let avisoProt = (cat === 'carne') ? "(máx. 2 pts en carne roja)" : "";
@@ -1013,21 +669,9 @@
         const total = puntosN - puntosP;
 
         let letra = 'E';
-        if (cat === 'bebida') {
-            if (total <= 2) letra = 'B';
-            else if (total <= 6) letra = 'C';
-            else if (total <= 9) letra = 'D';
-        } else if (cat === 'grasas') {
-            if (total <= -6) letra = 'A';
-            else if (total <= 2) letra = 'B';
-            else if (total <= 10) letra = 'C';
-            else if (total <= 18) letra = 'D';
-        } else {
-            if (total <= 0) letra = 'A';
-            else if (total <= 2) letra = 'B';
-            else if (total <= 10) letra = 'C';
-            else if (total <= 18) letra = 'D';
-        }
+        if (cat === 'bebida') letra = total <= 2 ? 'B' : total <= 6 ? 'C' : total <= 9 ? 'D' : 'E';
+        else if (cat === 'grasas') letra = total <= -6 ? 'A' : total <= 2 ? 'B' : total <= 10 ? 'C' : total <= 18 ? 'D' : 'E';
+        else letra = total <= 0 ? 'A' : total <= 2 ? 'B' : total <= 10 ? 'C' : total <= 18 ? 'D' : 'E';
 
         mostrarResultado(letra, puntosN, puntosP, total, pEne, pAzu + pEdul, pSat, pSal, pProAplicada, pFib, pFvl, avisoProt, avisoEdul);
     }
@@ -1035,24 +679,20 @@
     function mostrarResultado(letra, puntosN, puntosP, total, pEne, pAzuEdul, pSat, pSal, pPro, pFib, pFvl, avisoProt, avisoEdul) {
         const colores = { A: '#038141', B: '#85BB2F', C: '#FECB02', D: '#EE8100', E: '#E63E11' };
         iluminarLetra(letra);
-
         const scoreEl = document.getElementById('score-grande');
         scoreEl.textContent = total;
         scoreEl.style.color = colores[letra];
-
         document.getElementById('total-n').textContent = `${puntosN} pts`;
         document.getElementById('pt-energia').textContent = pEne;
         document.getElementById('pt-azucar').textContent = pAzuEdul;
         document.getElementById('nota-edul').textContent = avisoEdul || "";
         document.getElementById('pt-sat').textContent = pSat;
         document.getElementById('pt-sal').textContent = pSal;
-
         document.getElementById('total-p').textContent = `${puntosP} pts`;
         document.getElementById('pt-prot').textContent = pPro;
         document.getElementById('nota-prot').textContent = avisoProt || "";
         document.getElementById('pt-fibra').textContent = pFib;
         document.getElementById('pt-fvl').textContent = pFvl;
-
         document.getElementById('ecuacion-final').textContent = `${puntosN} - ${puntosP} = ${total}`;
         document.getElementById('panel-desglose').style.display = 'block';
     }
