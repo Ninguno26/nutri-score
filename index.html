@@ -37,10 +37,24 @@
         .nota-info { margin-top: 10px; padding: 8px 10px; background: #e0f2fe; border-left: 3px solid #0284c7; border-radius: 4px; font-size: 0.82rem; color: #0c4a6e; line-height: 1.35; }
 
         .caja-escaner { margin-bottom: 12px; }
-        .btn-escanear { width: 100%; background: #0f172a; color: #ffffff; padding: 11px 14px; border-radius: 8px; font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; border: none; transition: background 0.2s; }
+        .grupo-botones-escaner { display: flex; gap: 8px; }
+        .btn-escanear { flex: 1; background: #0f172a; color: #ffffff; padding: 11px 14px; border-radius: 8px; font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; border: none; transition: background 0.2s; }
         .btn-escanear:hover { background: #1e293b; }
+        .btn-galeria { background: #334155; color: #ffffff; padding: 11px 12px; border-radius: 8px; font-size: 0.9rem; font-weight: 700; cursor: pointer; border: none; flex: 0.45; }
+        .btn-galeria:hover { background: #475569; }
         .estado-ocr { display: none; margin-top: 8px; padding: 8px 12px; border-radius: 6px; font-size: 0.84rem; font-weight: 600; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; text-align: center; }
         .debug-ocr { display: none; margin-top: 6px; font-size: 0.75rem; color: #475569; background: #f1f5f9; padding: 8px; border-radius: 6px; border: 1px solid #cbd5e1; white-space: pre-wrap; max-height: 120px; overflow-y: auto; }
+
+        .modal-camara { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.95); z-index: 9999; flex-direction: column; justify-content: space-between; padding: 16px; }
+        .camara-header { display: flex; justify-content: space-between; align-items: center; color: #fff; font-weight: 700; font-size: 0.95rem; }
+        .btn-cerrar-cam { background: #ef4444; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; font-weight: 700; cursor: pointer; flex: 0; }
+        .visor-wrapper { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; margin: 12px 0; border-radius: 12px; background: #000; }
+        #video-macro { width: 100%; height: 100%; object-fit: cover; }
+        .guia-encuadre { position: absolute; width: 86%; height: 52%; border: 3px solid #22c55e; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55); pointer-events: none; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; }
+        .guia-texto { background: rgba(0, 0, 0, 0.7); color: #bbf7d0; font-size: 0.78rem; padding: 3px 8px; border-radius: 4px; font-weight: 600; }
+        .camara-controles { display: flex; gap: 10px; }
+        .btn-zoom { background: #1e293b; color: #38bdf8; border: 1.5px solid #38bdf8; border-radius: 10px; padding: 14px; font-weight: 800; font-size: 0.95rem; flex: 0.45; cursor: pointer; }
+        .btn-capturar { background: #16a34a; color: #ffffff; border: none; border-radius: 10px; padding: 14px; font-weight: 800; font-size: 1rem; flex: 1; cursor: pointer; }
 
         .etiqueta-nutricional { background: linear-gradient(180deg, #749bc8 0%, #5379ac 100%); padding: 12px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
         .etiqueta-cabecera { text-align: center; color: white; margin-bottom: 10px; }
@@ -147,15 +161,37 @@
         </div>
 
         <div class="caja-escaner" id="bloque-escaner">
-            <input type="file" id="input-foto-tabla" accept="image/*" capture="environment" style="display:none;" onchange="procesarFotoTabla(event)">
-            <button type="button" class="btn-escanear" onclick="document.getElementById('input-foto-tabla').click()">
-                📷 Hacer foto a la tabla nutricional
-            </button>
+            <input type="file" id="input-foto-tabla" accept="image/*" style="display:none;" onchange="procesarFotoTabla(event)">
+            <div class="grupo-botones-escaner">
+                <button type="button" class="btn-escanear" onclick="abrirCamaraMacro()">
+                    🔬 Foto Macro a tabla
+                </button>
+                <button type="button" class="btn-galeria" onclick="document.getElementById('input-foto-tabla').click()">
+                    📁 Galería
+                </button>
+            </div>
             <div class="estado-ocr" id="estado-ocr"></div>
             <details id="detalles-ocr" style="display:none; margin-top:6px;">
                 <summary style="font-size:0.78rem; color:#475569; cursor:pointer; font-weight:600;">Ver texto detectado por la cámara</summary>
                 <div class="debug-ocr" id="debug-ocr" style="display:block;"></div>
             </details>
+        </div>
+
+        <div class="modal-camara" id="modal-camara">
+            <div class="camara-header">
+                <span>🔬 Modo Macro (Encuadra solo la tabla)</span>
+                <button type="button" class="btn-cerrar-cam" onclick="cerrarCamaraMacro()">✕ Cerrar</button>
+            </div>
+            <div class="visor-wrapper">
+                <video id="video-macro" autoplay playsinline muted></video>
+                <div class="guia-encuadre" id="guia-encuadre">
+                    <span class="guia-texto">Sitúa la tabla dentro del recuadre verde</span>
+                </div>
+            </div>
+            <div class="camara-controles">
+                <button type="button" class="btn-zoom" id="btn-zoom-macro" onclick="alternarZoomMacro()">🔍 Macro 2x</button>
+                <button type="button" class="btn-capturar" onclick="capturarFotoMacro()">📸 Capturar tabla</button>
+            </div>
         </div>
         <div class="etiqueta-nutricional" id="bloque-nutrientes">
             <div class="etiqueta-cabecera">
@@ -278,7 +314,106 @@
     </div>
 </div>
 <script>
-    function generarVersionesImagen(archivo) {
+    let streamCamara = null;
+    let trackCamara = null;
+    let nivelZoomActual = 2;
+
+    async function abrirCamaraMacro() {
+        const modal = document.getElementById('modal-camara');
+        const video = document.getElementById('video-macro');
+        const btnZoom = document.getElementById('btn-zoom-macro');
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            document.getElementById('input-foto-tabla').click();
+            return;
+        }
+
+        try {
+            streamCamara = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: { ideal: 'environment' },
+                    width: { ideal: 2560 },
+                    height: { ideal: 1440 }
+                },
+                audio: false
+            });
+
+            video.srcObject = streamCamara;
+            trackCamara = streamCamara.getVideoTracks()[0];
+            modal.style.display = 'flex';
+
+            if (trackCamara && typeof trackCamara.getCapabilities === 'function') {
+                const caps = trackCamara.getCapabilities();
+                const avanzadas = {};
+
+                if (caps.focusMode && caps.focusMode.includes('continuous')) {
+                    avanzadas.focusMode = 'continuous';
+                }
+                if (caps.focusDistance && typeof caps.focusDistance.min === 'number') {
+                    avanzadas.focusDistance = caps.focusDistance.min;
+                }
+                if (caps.zoom) {
+                    nivelZoomActual = Math.min(2, caps.zoom.max);
+                    avanzadas.zoom = nivelZoomActual;
+                    btnZoom.textContent = `🔍 Macro ${nivelZoomActual}x`;
+                } else {
+                    btnZoom.style.display = 'none';
+                }
+
+                if (Object.keys(avanzadas).length > 0) {
+                    await trackCamara.applyConstraints({ advanced: [avanzadas] }).catch(() => {});
+                }
+            }
+        } catch (err) {
+            document.getElementById('input-foto-tabla').click();
+        }
+    }
+
+    async function alternarZoomMacro() {
+        if (!trackCamara || typeof trackCamara.getCapabilities !== 'function') return;
+        const caps = trackCamara.getCapabilities();
+        if (!caps.zoom) return;
+
+        nivelZoomActual = (nivelZoomActual > 1) ? 1 : Math.min(2.2, caps.zoom.max);
+        document.getElementById('btn-zoom-macro').textContent = nivelZoomActual > 1 ? `🔍 Macro ${nivelZoomActual}x` : '🔍 Normal 1x';
+        await trackCamara.applyConstraints({ advanced: [{ zoom: nivelZoomActual }] }).catch(() => {});
+    }
+
+    function cerrarCamaraMacro() {
+        if (streamCamara) {
+            streamCamara.getTracks().forEach(t => t.stop());
+            streamCamara = null;
+            trackCamara = null;
+        }
+        document.getElementById('modal-camara').style.display = 'none';
+    }
+
+    function capturarFotoMacro() {
+        const video = document.getElementById('video-macro');
+        if (!video.videoWidth) return;
+
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        const cropW = Math.round(vw * 0.86);
+        const cropH = Math.round(vh * 0.52);
+        const cropX = Math.round((vw - cropW) / 2);
+        const cropY = Math.round((vh - cropH) / 2);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = cropW;
+        canvas.height = cropH;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+        cerrarCamaraMacro();
+
+        canvas.toBlob((blob) => {
+            if (blob) {
+                ejecutarLecturaOCR(blob);
+            }
+        }, 'image/jpeg', 0.96);
+    }
+    function generarVersionesImagen(origenImagen) {
         return new Promise((resolve) => {
             const img = new Image();
             img.onload = () => {
@@ -334,15 +469,19 @@
                     invertida: canvasInv.toDataURL('image/jpeg', 0.95)
                 });
             };
-            img.onerror = () => resolve({ normal: archivo, invertida: null });
-            img.src = URL.createObjectURL(archivo);
+            img.onerror = () => resolve({ normal: origenImagen, invertida: null });
+            img.src = URL.createObjectURL(origenImagen);
         });
     }
 
-    async function procesarFotoTabla(evento) {
+    function procesarFotoTabla(evento) {
         const archivo = evento.target.files[0];
         if (!archivo) return;
+        evento.target.value = '';
+        ejecutarLecturaOCR(archivo);
+    }
 
+    async function ejecutarLecturaOCR(imagenBlob) {
         const estadoEl = document.getElementById('estado-ocr');
         const detallesEl = document.getElementById('detalles-ocr');
         const debugEl = document.getElementById('debug-ocr');
@@ -352,14 +491,14 @@
         estadoEl.style.background = '#fef3c7';
         estadoEl.style.color = '#92400e';
         estadoEl.style.borderColor = '#fcd34d';
-        estadoEl.textContent = '⏳ Preparando lectura de alta precisión...';
+        estadoEl.textContent = '⏳ Optimizando imagen macro...';
 
         try {
             if (typeof Tesseract === 'undefined') {
                 throw new Error('El motor OCR aún está cargando. Espera 2 segundos e inténtalo de nuevo.');
             }
 
-            const versiones = await generarVersionesImagen(archivo);
+            const versiones = await generarVersionesImagen(imagenBlob);
 
             const resNorm = await Tesseract.recognize(versiones.normal, 'spa', {
                 logger: m => {
@@ -392,76 +531,104 @@
                 estadoEl.style.background = '#fee2e2';
                 estadoEl.style.color = '#991b1b';
                 estadoEl.style.borderColor = '#fca5a5';
-                estadoEl.textContent = '⚠️ No se reconocieron los números. Abre "Ver texto detectado" para comprobar qué leyó.';
+                estadoEl.textContent = '⚠️ No se reconocieron los números. Encuadra bien la tabla e inténtalo de nuevo.';
             }
         } catch (error) {
             estadoEl.style.background = '#fee2e2';
             estadoEl.style.color = '#991b1b';
             estadoEl.style.borderColor = '#fca5a5';
             estadoEl.textContent = '❌ Error: ' + error.message;
-        } finally {
-            evento.target.value = '';
         }
     }
-    function limpiarNumeroOCR(trozoTexto, maxPermitido, permitirDosDecimales = false) {
+    function limpiarNumeroUniversal(trozoTexto, maxPermitido, permitirDosDecimales = false, indiceColumna100 = 0) {
         let limpio = trozoTexto
-            .replace(/\b[oO]\s*(?:[.,]\s*\d+|\s*(?:g|gr|9)\b)/g, match => match.replace(/[oO]/g, '0'))
+            .replace(/\b[oO]\s*(?:[.,]\s*\d+|\s*(?:g|gr|mg|9)\b)/g, match => match.replace(/[oO]/g, '0'))
             .replace(/(\d)[oO]([.,]\d)/g, '$10$2')
             .replace(/([.,])[oO]\b/g, '$10')
             .replace(/(\d)\s*[.,·]\s*(\d)/g, '$1.$2')
             .replace(/[<>~≈]/g, ' ');
+
+        if (/\b(?:trazas|vest[íi]gios|traces)\b/i.test(limpio)) {
+            return 0;
+        }
 
         if (/^\s*0\s*9\b/.test(limpio)) {
             return 0;
         }
 
         limpio = limpio.replace(/(\d+(?:\.\d+)?)\s+9\b/g, '$1g');
-
         if (permitirDosDecimales) {
             limpio = limpio.replace(/(\d+\.\d{2})9\b/g, '$1g');
             limpio = limpio.replace(/(\d+\.\d)9\b/g, '$1g');
         } else {
             limpio = limpio.replace(/(\d+\.\d{1,2})9\b/g, '$1g');
         }
-
         limpio = limpio.replace(/(\d+\.\d{1,2})9\s*g\b/gi, '$1g');
 
-        let val = null;
+        const candidatos = [];
+        const regexNums = /(\d+(?:\.\d+)?)\s*(mg|g|gr)?\b/gi;
+        let m;
+        while ((m = regexNums.exec(limpio)) !== null) {
+            let val = parseFloat(m[1]);
+            const unidad = (m[2] || '').toLowerCase();
+            if (isNaN(val)) continue;
 
-        const decimalConUnidad = limpio.match(/(\d+\.\d+)\s*(?:g|gr)\b/i);
-        if (decimalConUnidad) {
-            val = parseFloat(decimalConUnidad[1]);
-        }
-
-        if (val === null) {
-            const conUnidad = limpio.match(/(\d+(?:\.\d+)?)\s*(?:g|gr)\b/i);
-            if (conUnidad) val = parseFloat(conUnidad[1]);
-        }
-
-        if (val === null) {
-            const sinUnidad = limpio.match(/(\d+(?:\.\d+)?)/);
-            if (sinUnidad) val = parseFloat(sinUnidad[1]);
-        }
-
-        if (val !== null && !isNaN(val)) {
-            if (val > maxPermitido && String(val).endsWith('9')) {
+            if (unidad === 'mg') {
+                val = parseFloat((val / 1000).toFixed(4));
+            } else if (val > maxPermitido && String(val).endsWith('9')) {
                 const sinNueve = parseFloat(String(val).slice(0, -1));
-                if (!isNaN(sinNueve) && sinNueve <= maxPermitido) return sinNueve;
+                if (!isNaN(sinNueve) && sinNueve <= maxPermitido) val = sinNueve;
             }
-            if (val <= maxPermitido) return val;
+
+            if (val <= maxPermitido) {
+                candidatos.push({ val, tieneUnidad: Boolean(unidad) });
+            }
         }
 
-        return null;
+        if (candidatos.length === 0) return null;
+
+        if (indiceColumna100 === 1 && candidatos.length >= 2) {
+            return candidatos[1].val;
+        }
+
+        const conUnidad = candidatos.find(c => c.tieneUnidad);
+        return conUnidad ? conUnidad.val : candidatos[0].val;
     }
 
     function rellenarCamposDesdeTexto(textoRaw, aplicarFibraCero) {
-        const lineas = textoRaw
+        const textoSegmentado = textoRaw.replace(
+            /[;•]\s*(?=(?:valor\s+energ|energ[íi]a|energia|energy|grasas|l[íi]pidos|fat|de\s+las\s+cuales|das\s+quais|saturadas|saturates|hidratos|carbohidratos|carbohydrate|de\s+los\s+cuales|dos\s+quais|az[úu]cares|a[çc][úu]cares|sugars|fibra|fibre|fiber|prote[íi]nas?|protein|sal\b|salt\b))/gi,
+            '\n'
+        );
+
+        const lineas = textoSegmentado
             .split(/\r?\n/)
             .map(l => l.trim())
             .filter(l => l.length > 0);
 
+        const textoCompletoLower = lineas.join(' ').toLowerCase();
+
+        let indiceColumna100 = 0;
+        const pos100 = textoCompletoLower.search(/(?:por\s*100|\/\s*100|\b100\s*(?:g|ml)\b)/);
+        const posPorcion = textoCompletoLower.search(/(?:por\s*(?:raci[óo]n|porci[óo]n|unidade|unidad)|per\s*serving)/);
+        if (pos100 !== -1 && posPorcion !== -1 && posPorcion < pos100) {
+            indiceColumna100 = 1;
+        }
+
         let contador = 0;
-        const regexCualquierNutriente = /^(?:valor\s+energ|energ[íi]a|grasas|l[íi]pidos|saturadas|hidratos|carbohidratos|az[úu]cares|fibra|prote[íi]nas?|sal\b)/i;
+
+        const patronesNutrientes = [
+            '(?:valor\\s+energ[ée]tico|declara[çc][ãa]o\\s+nutricional|energ[íi]a|energia|energy|[ée]nergie|calor[íi]as)',
+            '(?:grasas(?:\\s+totales)?|l[íi]pidos|materia\\s+grasa|fat|total\\s+fat|mati[èe]res\\s+grasses)',
+            '(?:(?:de\\s+las\\s+cuales|das\\s+quais|of\\s+which|dont)\\s*:?\\s*)?(?:[áa]cidos\\s+grasos\\s+|g\\.\\s*)?(?:saturadas|saturados|saturates|saturated|satur[ée]s)',
+            '(?:hidratos(?:\\s+de\\s+carbono)?|h\\.\\s*(?:de\\s*)?carbono|carbohidratos|carbohydrate|carbohydrates|glucides)',
+            '(?:(?:de\\s+los\\s+cuales|dos\\s+quais|of\\s+which|dont)\\s*:?\\s*)?(?:az[úu]cares|a[çc][úu]cares|sugars|sucres)',
+            '(?:fibra(?:\\s+alimentaria|\\s+alimentar|\\s+diet[ée]tica)?|dietary\\s+fiber|fibre|fibres)',
+            '(?:prote[íi]nas?|protein|proteins|prot[ée]ines)',
+            '(?:\\bsal\\b|\\bsalt\\b|\\bsel\\b)'
+        ];
+        const regexCualquierNutriente = new RegExp('^(?:' + patronesNutrientes.join('|') + ')', 'i');
+        const regexCorteSiguienteNutriente = new RegExp('(?:' + patronesNutrientes.join('|') + ')', 'i');
 
         function marcarInput(idInput, valor) {
             const input = document.getElementById(idInput);
@@ -477,14 +644,20 @@
 
                 const match = lineaLower.match(regexEtiqueta);
                 if (match) {
-                    const restoMismaLinea = lineaLower.slice(match.index + match[0].length);
-                    let num = limpiarNumeroOCR(restoMismaLinea, maxVal, permitirDosDecimales);
+                    let restoMismaLinea = lineaLower.slice(match.index + match[0].length);
+
+                    const corte = restoMismaLinea.search(regexCorteSiguienteNutriente);
+                    if (corte !== -1) {
+                        restoMismaLinea = restoMismaLinea.slice(0, corte);
+                    }
+
+                    let num = limpiarNumeroUniversal(restoMismaLinea, maxVal, permitirDosDecimales, indiceColumna100);
                     if (num !== null) return num;
 
                     if (i + 1 < lineas.length) {
                         const sigLinea = lineas[i + 1].toLowerCase();
                         if (!regexCualquierNutriente.test(sigLinea)) {
-                            num = limpiarNumeroOCR(sigLinea, maxVal, permitirDosDecimales);
+                            num = limpiarNumeroUniversal(sigLinea, maxVal, permitirDosDecimales, indiceColumna100);
                             if (num !== null) return num;
                         }
                     }
@@ -494,38 +667,46 @@
         }
         for (let i = 0; i < lineas.length; i++) {
             const l = lineas[i].toLowerCase();
-            if (/(?:valor\s+energ|energ[íi]a|energ[ée]tico|calor[íi]as)/i.test(l)) {
+            if (/(?:valor\s+energ|energ[íi]a|energia|energy|[ée]nergie|calor[íi]as)/i.test(l)) {
                 const bloqueEne = (l + ' ' + (lineas[i + 1] || '') + ' ' + (lineas[i + 2] || ''))
                     .toLowerCase()
                     .replace(/(\d)\s*[.,]\s*(\d)/g, '$1.$2');
 
-                const matchKj = bloqueEne.match(/(\d+(?:\.\d+)?)\s*k\s*[j1i]/i);
-                const matchKcal = bloqueEne.match(/(\d+(?:\.\d+)?)\s*k\s*cal/i);
+                const matchesKj = [...bloqueEne.matchAll(/(\d+(?:\.\d+)?)\s*k\s*[j1i]/gi)];
+                const matchesKcal = [...bloqueEne.matchAll(/(\d+(?:\.\d+)?)\s*k\s*cal/gi)];
 
-                if (matchKj && !isNaN(parseFloat(matchKj[1]))) {
-                    marcarInput('energia', parseFloat(matchKj[1]));
-                    sincronizarEnergia('kj');
-                    contador++;
-                    break;
-                } else if (matchKcal && !isNaN(parseFloat(matchKcal[1]))) {
-                    marcarInput('energia-kcal', parseFloat(matchKcal[1]));
-                    sincronizarEnergia('kcal');
-                    contador++;
-                    break;
+                if (matchesKj.length > 0) {
+                    const idx = (indiceColumna100 === 1 && matchesKj.length >= 2) ? 1 : 0;
+                    const valKj = parseFloat(matchesKj[idx][1]);
+                    if (!isNaN(valKj)) {
+                        marcarInput('energia', valKj);
+                        sincronizarEnergia('kj');
+                        contador++;
+                        break;
+                    }
+                } else if (matchesKcal.length > 0) {
+                    const idx = (indiceColumna100 === 1 && matchesKcal.length >= 2) ? 1 : 0;
+                    const valKcal = parseFloat(matchesKcal[idx][1]);
+                    if (!isNaN(valKcal)) {
+                        marcarInput('energia-kcal', valKcal);
+                        sincronizarEnergia('kcal');
+                        contador++;
+                        break;
+                    }
                 }
             }
         }
 
         const vGrasas = buscarEnLineas(
-            /(?:grasas(?:\s+totales)?|l[íi]pidos|materia\s+grasa)/i,
-            /saturad/i,
+            /(?:grasas(?:\s+totales)?|l[íi]pidos|materia\s+grasa|total\s+fat|\bfat\b|mati[èe]res\s+grasses)/i,
+            /saturad|saturat|satur[ée]/i,
             100,
             false
         );
         if (vGrasas !== null) { marcarInput('grasas-totales', vGrasas); contador++; }
 
         const vSat = buscarEnLineas(
-            /(?:saturadas|[áa]cidos\s+grasos\s+saturados|g\.\s*saturadas)/i,
+            /(?:saturadas|saturados|saturates|saturated|satur[ée]s)/i,
             null,
             100,
             false
@@ -533,15 +714,15 @@
         if (vSat !== null) { marcarInput('grasas-sat', vSat); contador++; }
 
         const vHidratos = buscarEnLineas(
-            /(?:hidratos(?:\s+de\s+carbono)?|h\.\s*(?:de\s*)?carbono|carbohidratos|gl[úu]cidos)/i,
-            /az[úu]car/i,
+            /(?:hidratos(?:\s+de\s+carbono)?|h\.\s*(?:de\s*)?carbono|carbohidratos|carbohydrates?|glucides)/i,
+            /az[úu]car|a[çc][úu]car|sugar|sucre/i,
             100,
             false
         );
         if (vHidratos !== null) { marcarInput('hidratos', vHidratos); contador++; }
 
         const vAzucar = buscarEnLineas(
-            /az[úu]cares/i,
+            /(?:az[úu]cares|a[çc][úu]cares|sugars|sucres)/i,
             null,
             100,
             false
@@ -549,7 +730,7 @@
         if (vAzucar !== null) { marcarInput('azucares', vAzucar); contador++; }
 
         const vProt = buscarEnLineas(
-            /prote[íi]nas?/i,
+            /(?:prote[íi]nas?|proteins?|prot[ée]ines)/i,
             null,
             100,
             false
@@ -557,7 +738,7 @@
         if (vProt !== null) { marcarInput('proteinas', vProt); contador++; }
 
         const vSal = buscarEnLineas(
-            /\bsal\b/i,
+            /(?:\bsal\b|\bsalt\b|\bsel\b)/i,
             null,
             100,
             true
@@ -565,7 +746,7 @@
         if (vSal !== null) { marcarInput('sal', vSal); contador++; }
 
         const vFibra = buscarEnLineas(
-            /fibra(?:\s+alimentaria|\s+diet[ée]tica)?/i,
+            /(?:fibra(?:\s+alimentaria|\s+alimentar|\s+diet[ée]tica)?|dietary\s+fiber|fibres?)/i,
             null,
             100,
             false
@@ -736,7 +917,6 @@
             else if (fvl > 60) pFvl = 2;
             else if (fvl > 40) pFvl = 1;
         }
-
         const puntosN = pEne + pSat + pAzu + pSal + pEdul;
         let pProAplicada = pPro;
         let avisoProt = (cat === 'carne') ? "(máx. 2 pts en carne roja)" : "";
